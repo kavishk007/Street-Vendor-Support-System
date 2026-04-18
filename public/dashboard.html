@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard — GaliKart</title>
+    <link rel="stylesheet" href="/css/design-system.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/layouts.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>◆</text></svg>">
+</head>
+<script src="/js/auth-guard.js" data-require="any"></script>
+<body>
+    <nav class="navbar">
+        <div class="navbar-inner">
+            <a href="/" class="navbar-brand"><span class="brand-icon">◆</span><span>GaliKart</span></a>
+            <button class="mobile-menu-btn" id="mobile-menu-toggle" aria-label="Toggle menu">☰</button>
+            <ul class="nav-links" id="nav-links"></ul>
+            <div class="nav-actions" id="nav-actions"></div>
+        </div>
+    </nav>
+
+    <main class="page-content">
+        <div class="container" style="padding-top: var(--sp-8);">
+            <h1 class="display-lg" style="margin-bottom: var(--sp-2);">Dashboard</h1>
+            <p class="body-md text-muted" style="margin-bottom: var(--sp-8);">Overview of your Local Vendor Marketplace</p>
+
+            <!-- Stats Cards -->
+            <div class="stats-grid stagger-children">
+                <div class="glass-card stat-card">
+                    <div class="stat-icon">🏪</div>
+                    <div class="stat-value" id="d-vendors">—</div>
+                    <div class="stat-label">Active Vendors</div>
+                </div>
+                <div class="glass-card stat-card">
+                    <div class="stat-icon">📦</div>
+                    <div class="stat-value" id="d-products">—</div>
+                    <div class="stat-label">Products</div>
+                </div>
+                <div class="glass-card stat-card">
+                    <div class="stat-icon">👥</div>
+                    <div class="stat-value" id="d-customers">—</div>
+                    <div class="stat-label">Customers</div>
+                </div>
+                <div class="glass-card stat-card">
+                    <div class="stat-icon">📋</div>
+                    <div class="stat-value" id="d-orders">—</div>
+                    <div class="stat-label">Total Orders</div>
+                </div>
+                <div class="glass-card stat-card">
+                    <div class="stat-icon">⏳</div>
+                    <div class="stat-value" id="d-pending">—</div>
+                    <div class="stat-label">Pending Orders</div>
+                </div>
+                <div class="glass-card stat-card">
+                    <div class="stat-icon">💰</div>
+                    <div class="stat-value" id="d-revenue">—</div>
+                    <div class="stat-label">Total Revenue</div>
+                </div>
+            </div>
+
+            <!-- Two Columns: Top Products + Low Stock -->
+            <div class="grid grid-2" style="margin-top: var(--sp-8);">
+                <!-- Top Products -->
+                <div class="card" style="padding: var(--sp-6);">
+                    <h3 class="heading-md" style="margin-bottom: var(--sp-4);">🔥 Top Products</h3>
+                    <div id="top-products"></div>
+                </div>
+
+                <!-- Top Vendors -->
+                <div class="card" style="padding: var(--sp-6);">
+                    <h3 class="heading-md" style="margin-bottom: var(--sp-4);">⭐ Top Vendors</h3>
+                    <div id="top-vendors"></div>
+                </div>
+            </div>
+
+            <!-- Low Stock Alert -->
+            <div class="card" style="padding: var(--sp-6); margin-top: var(--sp-8);">
+                <div class="flex justify-between items-center" style="margin-bottom: var(--sp-4);">
+                    <h3 class="heading-md">⚠️ Low Stock Alerts</h3>
+                    <span class="badge badge-chili" id="low-stock-count">0 items</span>
+                </div>
+                <div id="low-stock-list"></div>
+            </div>
+
+            <!-- Recent Orders -->
+            <div class="card" style="padding: var(--sp-6); margin-top: var(--sp-8); margin-bottom: var(--sp-16);">
+                <h3 class="heading-md" style="margin-bottom: var(--sp-4);">📋 Recent Orders</h3>
+                <div style="overflow-x: auto;">
+                    <table class="data-table">
+                        <thead>
+                            <tr><th>Order</th><th>Customer</th><th>Status</th><th>Total</th><th>Date</th></tr>
+                        </thead>
+                        <tbody id="recent-orders"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="/js/api.js"></script>
+    <script src="/js/nav-builder.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            document.getElementById('mobile-menu-toggle')?.addEventListener('click', () => {
+                document.getElementById('nav-links').classList.toggle('open');
+            });
+
+            try {
+                const [statsRes, invRes, ordersRes] = await Promise.all([
+                    API.inventory.getDashboardStats(),
+                    API.inventory.getAll({ low_stock: 'true' }),
+                    API.orders.getAll()
+                ]);
+
+                const s = statsRes.data;
+
+                // Animate stat counters
+                Utils.animateCounter(document.getElementById('d-vendors'), s.vendors);
+                Utils.animateCounter(document.getElementById('d-products'), s.products);
+                Utils.animateCounter(document.getElementById('d-customers'), s.customers);
+                Utils.animateCounter(document.getElementById('d-orders'), s.total_orders);
+                Utils.animateCounter(document.getElementById('d-pending'), s.pending_orders);
+                document.getElementById('d-revenue').textContent = Utils.formatPrice(s.total_revenue);
+
+                // Top Products
+                document.getElementById('top-products').innerHTML = (s.top_products || []).map((p, i) => `
+                    <div class="flex justify-between items-center" style="padding: var(--sp-3) 0; ${i < s.top_products.length - 1 ? 'border-bottom: 1px solid rgba(232,115,42,0.05);' : ''}">
+                        <div class="flex items-center gap-3">
+                            <span class="label-lg text-dim" style="width:20px;">${i + 1}</span>
+                            <span class="body-md">${p.product_name}</span>
+                        </div>
+                        <span class="badge badge-turmeric">${p.total_sold} sold</span>
+                    </div>
+                `).join('') || '<div class="body-sm text-dim">No sales data yet</div>';
+
+                // Top Vendors
+                document.getElementById('top-vendors').innerHTML = (s.top_vendors || []).map((v, i) => `
+                    <div class="flex justify-between items-center" style="padding: var(--sp-3) 0; ${i < s.top_vendors.length - 1 ? 'border-bottom: 1px solid rgba(232,115,42,0.05);' : ''}">
+                        <div class="flex items-center gap-3">
+                            <span class="label-lg text-dim" style="width:20px;">${i + 1}</span>
+                            <span class="body-md">${v.vendor_name}</span>
+                        </div>
+                        <span class="badge badge-saffron">${v.total_orders} orders</span>
+                    </div>
+                `).join('') || '<div class="body-sm text-dim">No data yet</div>';
+
+                // Low Stock
+                const lowItems = invRes.data;
+                document.getElementById('low-stock-count').textContent = `${lowItems.length} items`;
+
+                document.getElementById('low-stock-list').innerHTML = lowItems.length > 0
+                    ? lowItems.map(inv => `
+                        <div class="flex justify-between items-center" style="padding: var(--sp-2) 0; border-bottom: 1px solid rgba(232,115,42,0.04);">
+                            <div>
+                                <span class="body-md">${inv.product_name}</span>
+                                <span class="body-sm text-dim"> — ${inv.vendor_name}</span>
+                            </div>
+                            <span class="badge badge-${inv.stock_quantity === 0 ? 'chili' : 'turmeric'}">${inv.stock_quantity} left</span>
+                        </div>
+                    `).join('')
+                    : '<div class="body-sm text-mint">All stock levels healthy ✓</div>';
+
+                // Recent Orders
+                document.getElementById('recent-orders').innerHTML = ordersRes.data.slice(0, 8).map(o => `
+                    <tr>
+                        <td><strong>#${o.order_id}</strong></td>
+                        <td>${o.customer_name || o.user_id}</td>
+                        <td><span class="badge badge-${Utils.getStatusColor(o.status)}">${o.status}</span></td>
+                        <td class="price">${Utils.formatPrice(o.total_amount)}</td>
+                        <td class="body-sm text-dim">${Utils.formatDate(o.order_date)}</td>
+                    </tr>
+                `).join('');
+
+            } catch (err) {
+                Toast.error('Dashboard Error', err.message);
+            }
+        });
+    </script>
+</body>
+</html>

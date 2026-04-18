@@ -1,0 +1,167 @@
+/* ============================================================
+   Landing Page — GaliKart marketplace styles
+   ============================================================ */
+
+/* Hero gradient text */
+.hero .hero-title .gradient-text {
+    background: var(--gradient-accent);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+/* Categories */
+.categories-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: var(--sp-4);
+}
+
+.category-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--sp-3);
+    padding: var(--sp-6) var(--sp-4);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    cursor: pointer;
+    transition: all var(--dur-normal) var(--ease-spring);
+    text-align: center;
+}
+
+.category-card:hover {
+    border-color: var(--accent-primary);
+    transform: translateY(-4px) scale(1.02);
+    box-shadow: var(--shadow-primary);
+}
+
+.category-card .cat-icon {
+    font-size: 2rem;
+    width: 56px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(99, 102, 241, 0.06);
+    border-radius: var(--radius-lg);
+    transition: transform var(--dur-normal) var(--ease-spring);
+}
+
+.category-card:hover .cat-icon {
+    transform: scale(1.1);
+}
+
+.category-card .cat-name {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.category-card .cat-count {
+    font-size: 0.75rem;
+    color: var(--text-dim);
+}
+
+/* Vendor Spotlight */
+.vendor-spotlight-card {
+    width: 280px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    transition: all var(--dur-normal) var(--ease-spring);
+}
+
+.vendor-spotlight-card:hover {
+    border-color: var(--border-hover);
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-glow);
+}
+
+.vendor-spotlight-card .vsc-header {
+    padding: var(--sp-5);
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+}
+
+.vendor-spotlight-card .vsc-avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: var(--radius-md);
+    background: var(--gradient-accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    color: white;
+    flex-shrink: 0;
+}
+
+.vendor-spotlight-card .vsc-name {
+    font-weight: 600;
+    font-size: 0.9375rem;
+}
+
+.vendor-spotlight-card .vsc-meta {
+    font-size: 0.8125rem;
+    color: var(--text-dim);
+}
+
+.vendor-spotlight-card .vsc-products {
+    padding: 0 var(--sp-5) var(--sp-5);
+    display: flex;
+    gap: var(--sp-2);
+    flex-wrap: wrap;
+}
+
+/* How It Works */
+.steps-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: var(--sp-6);
+}
+
+.step-card {
+    text-align: center;
+    padding: var(--sp-8) var(--sp-6);
+    border: 1px solid transparent;
+    border-radius: var(--radius-lg);
+    transition: all var(--dur-normal) var(--ease-spring);
+}
+
+.step-card:hover {
+    border-color: var(--border-subtle);
+    background: var(--bg-surface);
+    transform: translateY(-4px);
+}
+
+.step-card .step-num {
+    font-family: var(--font-display);
+    font-size: 3rem;
+    font-weight: 800;
+    background: var(--gradient-accent);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    opacity: 0.15;
+    line-height: 1;
+    margin-bottom: var(--sp-4);
+}
+
+.step-card .step-icon {
+    font-size: 2rem;
+    margin-bottom: var(--sp-4);
+}
+
+.step-card .step-title {
+    font-weight: 600;
+    margin-bottom: var(--sp-2);
+}
+
+.step-card .step-desc {
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+}

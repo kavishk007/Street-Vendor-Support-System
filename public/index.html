@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="GaliKart — Discover local vendors near you. From groceries to gadgets, fashion to food — shop everything from trusted local shops.">
+    <title>GaliKart — Local Vendor Marketplace</title>
+    <link rel="stylesheet" href="/css/design-system.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/layouts.css">
+    <link rel="stylesheet" href="/css/pages/landing.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>◆</text></svg>">
+    <style>
+        .hero-layout { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-8); align-items: center; }
+        .hero-image { position: relative; z-index: 1; }
+        .hero-image img { width: 100%; border-radius: var(--radius-xl); box-shadow: 0 20px 60px rgba(99,102,241,0.12); }
+        .vendor-spotlight-card .vsc-avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: var(--radius-md); }
+        @media (max-width: 768px) { .hero-layout { grid-template-columns: 1fr; } .hero-image { display: none; } }
+    </style>
+</head>
+<body>
+    <!-- ── Navigation ── -->
+    <nav class="navbar" id="main-navbar">
+        <div class="navbar-inner">
+            <a href="/" class="navbar-brand">
+                <span class="brand-icon">◆</span>
+                <span>GaliKart</span>
+            </a>
+
+            <button class="mobile-menu-btn" id="mobile-menu-toggle" aria-label="Toggle menu">☰</button>
+
+            <ul class="nav-links" id="nav-links">
+                <li><a href="/" class="active">Home</a></li>
+            </ul>
+
+            <div class="nav-actions" id="nav-actions">
+                <!-- Populated by JS based on auth state -->
+            </div>
+        </div>
+    </nav>
+    <!-- Nav links and actions built dynamically by nav-builder.js -->
+
+    <!-- ── Main Content ── -->
+    <main class="page-content">
+
+        <!-- Hero Section -->
+        <section class="hero" id="hero-section">
+            <div class="container">
+                <div class="hero-layout">
+                    <div class="hero-content animate-fadeInUp">
+                        <div class="label-lg text-saffron" style="margin-bottom: var(--sp-4);">✦ Your neighborhood, online</div>
+                        <h1 class="display-xl hero-title">
+                            Discover <span class="gradient-text">Local Shops</span><br>
+                            Near You
+                        </h1>
+                        <p class="body-lg text-muted" style="margin-top: var(--sp-4); max-width: 520px;">
+                            From groceries to gadgets, fashion to food — browse and order from trusted vendors in your neighborhood.
+                        </p>
+                        <div class="hero-search">
+                            <div class="location-chip" id="location-chip" title="Click to detect your location">
+                                <span class="location-icon">📍</span>
+                                <span id="location-text">Detect location</span>
+                            </div>
+                            <div class="search-row">
+                                <input type="text" class="input-field" id="hero-search-input" placeholder="Search for products, shops, or categories..." aria-label="Search">
+                                <button class="btn btn-primary btn-lg" id="hero-search-btn">Explore</button>
+                            </div>
+                        </div>
+                        <div class="flex gap-6" style="margin-top: var(--sp-6);">
+                            <div>
+                                <div class="heading-md text-saffron" id="stat-vendors">0</div>
+                                <div class="body-sm text-dim">Local Vendors</div>
+                            </div>
+                            <div>
+                                <div class="heading-md text-turmeric" id="stat-products">0</div>
+                                <div class="body-sm text-dim">Products</div>
+                            </div>
+                            <div>
+                                <div class="heading-md text-mint" id="stat-orders">0</div>
+                                <div class="body-sm text-dim">Orders Served</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="hero-image animate-fadeInUp" style="animation-delay: 0.2s;">
+                        <img src="/assets/images/hero-market.png" alt="Street food market illustration" loading="eager">
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Categories -->
+        <section class="page-section" id="categories-section">
+            <div class="container">
+                <div class="section-header">
+                    <div>
+                        <h2 class="section-title">Browse by Category</h2>
+                        <p class="section-subtitle">Find exactly what you need</p>
+                    </div>
+                </div>
+                <div class="categories-grid stagger-children" id="categories-grid">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Trending Products -->
+        <section class="page-section" id="trending-section" style="background: var(--bg-surface);">
+            <div class="container">
+                <div class="section-header">
+                    <div>
+                        <h2 class="section-title">⚡ Trending Right Now</h2>
+                        <p class="section-subtitle">Most popular products this week</p>
+                    </div>
+                    <a href="/catalog" class="btn btn-secondary btn-sm">View All →</a>
+                </div>
+                <div class="bento-grid stagger-children" id="trending-grid">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Vendor Spotlights -->
+        <section class="page-section" id="vendors-section">
+            <div class="container">
+                <div class="section-header">
+                    <div>
+                        <h2 class="section-title">⭐ Featured Shops</h2>
+                        <p class="section-subtitle">Trusted vendors in your area</p>
+                    </div>
+                </div>
+                <div class="hscroll-container">
+                    <div class="hscroll-track" id="vendor-scroll">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- How It Works -->
+        <section class="page-section" style="background: var(--bg-surface);">
+            <div class="container">
+                <div class="section-header" style="justify-content: center;">
+                    <div class="text-center">
+                        <h2 class="section-title">How It Works</h2>
+                        <p class="section-subtitle">Three simple steps to get what you need</p>
+                    </div>
+                </div>
+                <div class="steps-grid stagger-children">
+                    <div class="step-card">
+                        <div class="step-num">01</div>
+                        <div class="step-icon">🔍</div>
+                        <h3 class="step-title">Browse & Discover</h3>
+                        <p class="step-desc">Explore products from local vendors. Filter by category, compare prices, and read reviews.</p>
+                    </div>
+                    <div class="step-card">
+                        <div class="step-num">02</div>
+                        <div class="step-icon">🛒</div>
+                        <h3 class="step-title">Add to Cart</h3>
+                        <p class="step-desc">Shop from multiple vendors in a single order. We coordinate everything for you.</p>
+                    </div>
+                    <div class="step-card">
+                        <div class="step-num">03</div>
+                        <div class="step-icon">📦</div>
+                        <h3 class="step-title">Get It Delivered</h3>
+                        <p class="step-desc">Track your order in real-time. Reliable delivery from your local shops to your doorstep.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="site-footer">
+            <div class="container">
+                <div class="footer-grid">
+                    <div>
+                        <div class="footer-brand">◆ <span class="text-saffron">GaliKart</span></div>
+                        <p class="body-sm text-secondary" style="max-width: 300px;">
+                            Connecting shoppers with trusted local vendors since 2026. Everything you need, from your neighborhood.
+                        </p>
+                    </div>
+                    <div class="footer-col">
+                        <h4>Explore</h4>
+                        <ul>
+                            <li><a href="/catalog">All Products</a></li>
+                            <li><a href="/catalog?category=North Indian">Food & Groceries</a></li>
+                            <li><a href="/catalog?category=Chinese">Electronics</a></li>
+                            <li><a href="/catalog?category=Beverages">Fashion</a></li>
+                        </ul>
+                    </div>
+                    <div class="footer-col">
+                        <h4>For Vendors</h4>
+                        <ul>
+                            <li><a href="/dashboard">Vendor Dashboard</a></li>
+                            <li><a href="/admin">Admin Panel</a></li>
+                        </ul>
+                    </div>
+                    <div class="footer-col">
+                        <h4>Support</h4>
+                        <ul>
+                            <li><a href="#">Help Center</a></li>
+                            <li><a href="#">Contact Us</a></li>
+                            <li><a href="#">Terms of Service</a></li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="footer-bottom">
+                    <span>© 2026 GaliKart. All rights reserved.</span>
+                    <span>Built with ❤️ for local communities</span>
+                </div>
+            </div>
+        </footer>
+    </main>
+
+    <!-- Back to Top -->
+    <button class="back-to-top" id="back-to-top" aria-label="Back to top" title="Back to top">↑</button>
+
+    <!-- Cart Drawer -->
+    <div class="cart-drawer-overlay hidden" id="cart-overlay"></div>
+    <div class="cart-drawer hidden" id="cart-drawer" style="display:none;">
+        <div class="cart-drawer-header">
+            <h3 class="heading-sm">Your Cart</h3>
+            <button class="btn btn-icon btn-tertiary" id="cart-close" aria-label="Close cart">✕</button>
+        </div>
+        <div class="cart-drawer-body" id="cart-items">
+            <!-- Cart items rendered here -->
+        </div>
+        <div class="cart-drawer-footer">
+            <div class="flex justify-between items-center" style="margin-bottom: var(--sp-4);">
+                <span class="body-lg">Total</span>
+                <span class="price price-lg" id="cart-total">₹0.00</span>
+            </div>
+            <button class="btn btn-primary w-full btn-lg" id="checkout-btn">Proceed to Checkout</button>
+        </div>
+    </div>
+
+    <script src="/js/api.js"></script>
+    <script src="/js/nav-builder.js"></script>
+    <script>
+        // ── Landing Page Logic ──
+        document.addEventListener('DOMContentLoaded', async () => {
+            // Mobile menu toggle
+            const menuBtn = document.getElementById('mobile-menu-toggle');
+            const navLinks = document.getElementById('nav-links');
+            menuBtn.addEventListener('click', () => navLinks.classList.toggle('open'));
+
+            // Cart drawer
+            const cartOverlay = document.getElementById('cart-overlay');
+            const cartDrawer = document.getElementById('cart-drawer');
+            const cartClose = document.getElementById('cart-close');
+
+            function openCart() {
+                cartOverlay.classList.remove('hidden');
+                cartDrawer.classList.remove('hidden');
+                cartDrawer.style.display = 'flex';
+                renderCart();
+            }
+            function closeCart() {
+                cartOverlay.classList.add('hidden');
+                cartDrawer.style.display = 'none';
+            }
+
+            // Cart toggle might be added by nav-builder
+            const cartToggle = document.getElementById('nav-cart-btn');
+            if (cartToggle) cartToggle.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openCart(); });
+            if (cartOverlay) cartOverlay.addEventListener('click', closeCart);
+            if (cartClose) cartClose.addEventListener('click', closeCart);
+
+            function renderCart() {
+                const items = Cart.getItems();
+                const container = document.getElementById('cart-items');
+                const totalEl = document.getElementById('cart-total');
+
+                if (items.length === 0) {
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <div class="empty-icon">🛒</div>
+                            <div class="empty-title">Your cart is empty</div>
+                            <p class="body-sm text-dim">Browse the catalog and add items!</p>
+                        </div>
+                    `;
+                } else {
+                    container.innerHTML = items.map(item => `
+                        <div class="cart-item">
+                            <div class="cart-item-image">${Utils.getCategoryEmoji(item.category)}</div>
+                            <div class="cart-item-info">
+                                <div class="cart-item-name">${item.product_name}</div>
+                                <div class="cart-item-vendor">${item.vendor_name}</div>
+                                <div class="flex justify-between items-center" style="margin-top: var(--sp-2);">
+                                    <div class="qty-control">
+                                        <button onclick="Cart.updateQuantity(${item.vendor_product_id}, ${item.quantity - 1}); renderCart();">−</button>
+                                        <span>${item.quantity}</span>
+                                        <button onclick="Cart.updateQuantity(${item.vendor_product_id}, ${item.quantity + 1}); renderCart();">+</button>
+                                    </div>
+                                    <span class="price price-md">${Utils.formatPrice(item.price * item.quantity)}</span>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+
+                totalEl.textContent = Utils.formatPrice(Cart.getTotal());
+            }
+
+            window.addEventListener('cart-updated', renderCart);
+
+            // Checkout
+            document.getElementById('checkout-btn').addEventListener('click', () => {
+                if (Cart.getCount() === 0) {
+                    Toast.info('Cart is empty', 'Add some items first!');
+                    return;
+                }
+                window.location.href = '/cart';
+            });
+
+            // Hero search
+            document.getElementById('hero-search-btn').addEventListener('click', () => {
+                const q = document.getElementById('hero-search-input').value.trim();
+                if (q) window.location.href = `/catalog?search=${encodeURIComponent(q)}`;
+                else window.location.href = '/catalog';
+            });
+            document.getElementById('hero-search-input').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') document.getElementById('hero-search-btn').click();
+            });
+
+            // Load data
+            try {
+                const [statsRes, vpRes, vendorsRes] = await Promise.all([
+                    API.inventory.getDashboardStats(),
+                    API.vendorProducts.getAll({ available: 'true', sort: 'price_asc' }),
+                    API.vendors.getAll()
+                ]);
+
+                // Animate stats
+                const stats = statsRes.data;
+                Utils.animateCounter(document.getElementById('stat-vendors'), stats.vendors);
+                Utils.animateCounter(document.getElementById('stat-products'), stats.products);
+                Utils.animateCounter(document.getElementById('stat-orders'), stats.total_orders);
+
+                // Categories
+                const categoryCounts = {};
+                vpRes.data.forEach(vp => {
+                    const cat = vp.category || 'Other';
+                    categoryCounts[cat] = (categoryCounts[cat] || 0) + 1;
+                });
+
+                document.getElementById('categories-grid').innerHTML = Object.entries(categoryCounts)
+                    .map(([cat, count]) => `
+                        <a href="/catalog?category=${encodeURIComponent(cat)}" class="category-card" id="cat-${cat.replace(/\s+/g,'-').toLowerCase()}">
+                            <div class="cat-icon">${Utils.getCategoryEmoji(cat)}</div>
+                            <div class="cat-name">${cat}</div>
+                            <div class="cat-count">${count} items</div>
+                        </a>
+                    `).join('');
+
+                // Trending Products (Bento Grid)
+                const trending = vpRes.data.slice(0, 8);
+                document.getElementById('trending-grid').innerHTML = trending.map((vp, i) => {
+                    const sizeClass = i === 0 ? 'bento-featured' : (i === 3 ? 'bento-wide' : '');
+                    return `
+                        <div class="card ${sizeClass}" id="trending-${vp.vendor_product_id}">
+                            ${(vp.image_url || Utils.getCategoryImage(vp.category))
+                                ? `<div class="card-image-placeholder" style="background-image:url('${vp.image_url || Utils.getCategoryImage(vp.category)}');background-size:cover;background-position:center;"><span style="opacity:0;">${Utils.getCategoryEmoji(vp.category)}</span></div>`
+                                : `<div class="card-image-placeholder">${Utils.getCategoryEmoji(vp.category)}</div>`
+                            }
+                            <div class="card-body">
+                                <div class="flex justify-between items-center" style="margin-bottom: var(--sp-2);">
+                                    <span class="badge badge-saffron">${vp.category || 'General'}</span>
+                                    <span class="status-dot ${vp.availability_status}"></span>
+                                </div>
+                                <h3 class="heading-sm" style="margin-bottom: var(--sp-1);">${vp.product_name}</h3>
+                                <p class="body-sm text-dim">${vp.vendor_name}</p>
+                                <div class="flex justify-between items-center" style="margin-top: var(--sp-3);">
+                                    <span class="price price-md">${Utils.formatPrice(vp.price)}</span>
+                                    <button class="btn btn-primary btn-sm add-to-cart-btn"
+                                            data-vp='${JSON.stringify(vp).replace(/'/g, "&#39;")}'>
+                                        + Add
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                // Vendor Spotlights
+                const vendorsData = vendorsRes.data;
+                document.getElementById('vendor-scroll').innerHTML = vendorsData.map(v => `
+                    <a href="/vendor?id=${v.vendor_id}" class="vendor-spotlight-card" id="vendor-spot-${v.vendor_id}">
+                        <div class="vsc-header">
+                            <div class="vsc-avatar">${v.vendor_name.charAt(0)}</div>
+                            <div>
+                                <div class="vsc-name">${v.vendor_name}</div>
+                                <div class="vsc-meta">${v.contacts.length} contact${v.contacts.length !== 1 ? 's' : ''}</div>
+                            </div>
+                        </div>
+                        <div class="vsc-products">
+                            <span class="badge badge-turmeric">View Shop →</span>
+                        </div>
+                    </a>
+                `).join('');
+
+                // Add to cart handlers
+                document.querySelectorAll('.add-to-cart-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        const vp = JSON.parse(btn.dataset.vp);
+                        Cart.addItem(vp);
+                    });
+                });
+            // ── Scroll Reveal: fade-in sections as they enter viewport ──
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('revealed');
+                        observer.unobserve(entry.target);
+                    }
+                });
+            }, { threshold: 0.1, rootMargin: '0px 0px -60px 0px' });
+
+            document.querySelectorAll('.page-section, .step-card, .category-card').forEach(el => {
+                el.classList.add('reveal-on-scroll');
+                observer.observe(el);
+            });
+
+            // ── Parallax hero image ──
+            const heroImage = document.querySelector('.hero-image img');
+            if (heroImage) {
+                window.addEventListener('scroll', () => {
+                    const scrollY = window.scrollY;
+                    if (scrollY < 800) {
+                        heroImage.style.transform = `translateY(${scrollY * 0.15}px) scale(${1 + scrollY * 0.0002})`;
+                    }
+                }, { passive: true });
+            }
+
+            // ── Navbar: darken on scroll ──
+            const navbar = document.getElementById('main-navbar');
+            const backToTop = document.getElementById('back-to-top');
+            window.addEventListener('scroll', () => {
+                if (window.scrollY > 40) {
+                    navbar.style.background = 'rgba(9, 9, 11, 0.92)';
+                    navbar.style.boxShadow = '0 1px 12px rgba(0,0,0,0.3)';
+                } else {
+                    navbar.style.background = 'rgba(9, 9, 11, 0.75)';
+                    navbar.style.boxShadow = 'none';
+                }
+                // Show/hide back-to-top
+                if (window.scrollY > 400) {
+                    backToTop.classList.add('visible');
+                } else {
+                    backToTop.classList.remove('visible');
+                }
+            }, { passive: true });
+
+            // Back-to-top handler
+            backToTop.addEventListener('click', () => {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+
+            // ── Location Detection & Nearby Recommendations ──
+            const locationChip = document.getElementById('location-chip');
+            const locationText = document.getElementById('location-text');
+            const trendingTitle = document.querySelector('#trending-section .section-title');
+            const trendingGrid = document.getElementById('trending-grid');
+
+            async function applyNearbyRecommendations(locationName, lat, lng) {
+                locationText.textContent = locationName;
+                locationChip.classList.remove('detecting');
+                locationChip.classList.add('detected');
+
+                // Update Recommendations Title
+                if (trendingTitle) {
+                    trendingTitle.textContent = `📍 Recommended Near ${locationName}`;
+                }
+
+                // Fetch physical real-world nearby items using Backend Haversine Equation
+                if (trendingGrid) {
+                    trendingGrid.style.opacity = '0.3';
+                    try {
+                        const res = await API.vendorProducts.getAll({ available: 'true', lat, lng, sort: 'distance', limit: 8 });
+                        const nearbyProds = res.data;
+
+                        if (nearbyProds.length === 0) {
+                            trendingGrid.innerHTML = '<p class="text-dim">No products found nearby.</p>';
+                        } else {
+                            trendingGrid.innerHTML = nearbyProds.map((vp, i) => {
+                                const sizeClass = i === 0 ? 'bento-featured' : (i === 3 ? 'bento-wide' : '');
+                                return `
+                                    <div class="card ${sizeClass}" id="trending-${vp.vendor_product_id}">
+                                        ${(vp.image_url || Utils.getCategoryImage(vp.category))
+                                            ? `<div class="card-image-placeholder" style="background-image:url('${vp.image_url || Utils.getCategoryImage(vp.category)}');background-size:cover;background-position:center;"><span style="opacity:0;">${Utils.getCategoryEmoji(vp.category)}</span></div>`
+                                            : `<div class="card-image-placeholder">${Utils.getCategoryEmoji(vp.category)}</div>`
+                                        }
+                                        <div class="card-body">
+                                            <div class="flex justify-between items-center" style="margin-bottom: var(--sp-2);">
+                                                <span class="badge badge-saffron">${vp.category || 'General'}</span>
+                                                <span class="badge badge-blue">📍 ${vp.distance < 1 ? '< 1 km' : (vp.distance).toFixed(1) + ' km'}</span>
+                                            </div>
+                                            <h3 class="heading-sm" style="margin-bottom: var(--sp-1);">${vp.product_name}</h3>
+                                            <p class="body-sm text-dim" style="margin-bottom: var(--sp-3);">${vp.vendor_name}</p>
+                                            <div class="flex justify-between items-center">
+                                                <span class="price price-md">${Utils.formatPrice(vp.price)}</span>
+                                                <button class="btn btn-primary btn-sm add-to-cart-btn" data-vp='${JSON.stringify(vp).replace(/'/g, "&#39;")}'>+ Add</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('');
+                            
+                            // Re-bind cart buttons
+                            document.querySelectorAll('#trending-grid .add-to-cart-btn').forEach(btn => {
+                                btn.addEventListener('click', (e) => {
+                                    e.preventDefault(); e.stopPropagation();
+                                    Cart.addItem(JSON.parse(btn.dataset.vp));
+                                });
+                            });
+                        }
+                    } catch (err) {
+                        console.error('Failed to fetch nearby products', err);
+                    }
+                    trendingGrid.style.opacity = '1';
+                }
+            }
+
+            locationChip.addEventListener('click', () => {
+                if (!navigator.geolocation) {
+                    Toast.error('GPS Not Supported', 'Your browser does not support Geolocation.');
+                    return;
+                }
+                
+                locationText.textContent = 'Detecting GPS...';
+                locationChip.classList.add('detecting');
+
+                navigator.geolocation.getCurrentPosition(
+                    async (pos) => {
+                        try {
+                            const res = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${pos.coords.latitude}&lon=${pos.coords.longitude}&format=json`);
+                            const data = await res.json();
+                            const area = data.address?.suburb || data.address?.neighbourhood || data.address?.city || 'Your Location';
+                            applyNearbyRecommendations(area, pos.coords.latitude, pos.coords.longitude);
+                        } catch {
+                            applyNearbyRecommendations('Your Location', pos.coords.latitude, pos.coords.longitude);
+                        }
+                    },
+                    (error) => {
+                        locationText.textContent = 'GPS blocked';
+                        locationChip.classList.remove('detecting');
+                        Toast.error('Location Blocked', 'Please allow GPS access to get accurate recommendations.');
+                    },
+                    { enableHighAccuracy: true, timeout: 15000 }
+                );
+            });
+
+            } catch (err) {
+                console.error('Failed to load landing data:', err);
+                Toast.error('Connection Error', 'Could not load data. Is the server running?');
+            }
+        });
+    </script>
+
+    <style>
+        /* Scroll reveal styles */
+        .reveal-on-scroll {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity 0.7s var(--ease-spring), transform 0.7s var(--ease-spring);
+        }
+        .reveal-on-scroll.revealed {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Ripple effect on primary buttons */
+        .btn-primary {
+            position: relative;
+            overflow: hidden;
+        }
+        .btn-primary .ripple {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.3);
+            transform: scale(0);
+            animation: ripple-expand 0.6s ease-out;
+            pointer-events: none;
+        }
+        @keyframes ripple-expand {
+            to { transform: scale(4); opacity: 0; }
+        }
+
+        /* Hero image parallax container */
+        .hero-image img {
+            transition: transform 0.1s linear;
+            will-change: transform;
+        }
+
+        /* ── Location Chip ── */
+        .location-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            border-radius: var(--radius-full);
+            border: 1px solid var(--border-subtle);
+            background: rgba(99, 102, 241, 0.06);
+            color: var(--text-secondary);
+            font-size: 0.8125rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all var(--dur-fast) var(--ease-spring);
+            margin-bottom: var(--sp-3);
+        }
+        .location-chip:hover {
+            border-color: var(--accent-primary);
+            background: rgba(99, 102, 241, 0.1);
+            color: var(--text-primary);
+        }
+        .location-chip.detecting {
+            border-color: var(--accent-secondary);
+            animation: pulse-glow 1.5s ease-in-out infinite;
+        }
+        .location-chip.detected {
+            border-color: var(--accent-success);
+            background: rgba(52, 211, 153, 0.08);
+            color: var(--accent-success);
+        }
+        .location-icon { font-size: 0.9rem; }
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(34,211,238,0); }
+            50% { box-shadow: 0 0 12px 2px rgba(34,211,238,0.15); }
+        }
+
+        /* ── Search Row ── */
+        .search-row {
+            display: flex;
+            gap: var(--sp-3);
+            width: 100%;
+        }
+        .search-row .input-field { flex: 1; }
+        @media (max-width: 768px) {
+            .search-row { flex-direction: column; }
+        }
+
+        /* ── Back to Top ── */
+        .back-to-top {
+            position: fixed;
+            bottom: 32px;
+            right: 32px;
+            width: 48px;
+            height: 48px;
+            border-radius: var(--radius-full);
+            background: var(--accent-primary);
+            color: #fff;
+            border: none;
+            font-size: 1.25rem;
+            font-weight: 700;
+            cursor: pointer;
+            z-index: 1000;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.3s var(--ease-spring);
+            box-shadow: 0 4px 20px rgba(99,102,241,0.3);
+            pointer-events: none;
+        }
+        .back-to-top.visible {
+            opacity: 1;
+            transform: translateY(0);
+            pointer-events: all;
+        }
+        .back-to-top:hover {
+            background: var(--accent-primary-h);
+            transform: translateY(-3px);
+            box-shadow: 0 6px 28px rgba(99,102,241,0.4);
+        }
+    </style>
+</body>
+</html>

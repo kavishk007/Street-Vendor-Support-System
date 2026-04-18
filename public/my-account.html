@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Account — GaliKart</title>
+    <meta name="description" content="Manage your GaliKart account, profile, and addresses">
+    <link rel="stylesheet" href="/css/design-system.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/layouts.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>◆</text></svg>">
+    <style>
+        .account-container { max-width: 800px; margin: 0 auto; padding: var(--sp-8); }
+        .page-header { margin-bottom: var(--sp-8); }
+        .page-header h1 { font-family: var(--font-display); font-size: 2rem; font-weight: 700; margin-bottom: var(--sp-2); }
+        .section-card { background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-xl); padding: var(--sp-6); margin-bottom: var(--sp-6); }
+        .section-card h2 { font-family: var(--font-display); font-size: 1.125rem; font-weight: 700; margin-bottom: var(--sp-5); display: flex; align-items: center; gap: var(--sp-3); }
+        .profile-form { display: flex; flex-direction: column; gap: var(--sp-5); }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-4); }
+        .form-group label { font-size: 0.8125rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; display: block; }
+        .form-group input { width: 100%; padding: 10px 14px; border-radius: var(--radius-md); border: 1px solid var(--border-subtle); background: var(--bg-elevated); color: var(--text-primary); font-size: 0.9375rem; }
+        .form-group input:focus { outline: none; border-color: var(--accent-primary); box-shadow: 0 0 0 3px rgba(99,102,241,0.1); }
+        .form-group input[disabled] { opacity: 0.5; cursor: not-allowed; }
+        .profile-avatar { width: 72px; height: 72px; border-radius: var(--radius-xl); background: var(--gradient-accent); display: flex; align-items: center; justify-content: center; font-size: 2rem; color: #fff; font-weight: 700; margin-bottom: var(--sp-4); }
+        .address-card { display: flex; justify-content: space-between; align-items: center; padding: var(--sp-4); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); margin-bottom: var(--sp-3); }
+        .address-card .addr-label { font-size: 0.6875rem; text-transform: uppercase; font-weight: 700; color: var(--accent-primary); letter-spacing: 0.05em; }
+        .quick-links { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-4); }
+        .quick-link { padding: var(--sp-5); background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); text-decoration: none; color: var(--text-primary); transition: all var(--dur-fast) var(--ease-spring); text-align: center; }
+        .quick-link:hover { border-color: var(--accent-primary); transform: translateY(-2px); }
+        .quick-link .ql-icon { font-size: 1.5rem; margin-bottom: var(--sp-2); }
+        .quick-link .ql-label { font-weight: 600; font-size: 0.875rem; }
+    </style>
+</head>
+<script src="/js/auth-guard.js" data-require="any"></script>
+<body>
+    <nav class="navbar" id="main-navbar">
+        <div class="container flex justify-between items-center">
+            <a href="/" class="navbar-brand"><span class="brand-icon">◆</span><span>GaliKart</span></a>
+            <div class="nav-links" id="nav-links"></div>
+            <div class="nav-actions" id="nav-actions">
+                <button class="btn btn-icon btn-tertiary" id="mobile-menu-toggle" aria-label="Menu">☰</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="page-content">
+        <div class="account-container">
+            <div class="page-header">
+                <h1>👤 My Account</h1>
+                <p style="color:var(--text-dim);">Manage your profile, addresses, and preferences</p>
+            </div>
+
+            <!-- Quick Links -->
+            <div class="quick-links" style="margin-bottom:var(--sp-6);">
+                <a href="/my-orders" class="quick-link"><div class="ql-icon">📦</div><div class="ql-label">My Orders</div></a>
+                <a href="/catalog" class="quick-link"><div class="ql-icon">🛍️</div><div class="ql-label">Browse Catalog</div></a>
+                <a href="/cart" class="quick-link"><div class="ql-icon">🛒</div><div class="ql-label">Cart</div></a>
+                <a href="#" class="quick-link" onclick="Auth.logout();return false;"><div class="ql-icon">🚪</div><div class="ql-label">Sign Out</div></a>
+            </div>
+
+            <!-- Profile -->
+            <div class="section-card">
+                <h2>👤 Profile Information</h2>
+                <div id="profile-avatar" class="profile-avatar">?</div>
+                <form class="profile-form" id="profile-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Full Name</label>
+                            <input type="text" id="pf-name" placeholder="Your name">
+                        </div>
+                        <div class="form-group">
+                            <label>Username</label>
+                            <input type="text" id="pf-username" disabled>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Email</label>
+                            <input type="email" id="pf-email" placeholder="you@example.com">
+                        </div>
+                        <div class="form-group">
+                            <label>Phone</label>
+                            <input type="tel" id="pf-phone" placeholder="9876543210">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Role</label>
+                            <input type="text" id="pf-role" disabled>
+                        </div>
+                        <div class="form-group">
+                            <label>Member Since</label>
+                            <input type="text" id="pf-since" disabled>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width:fit-content;">Save Changes</button>
+                </form>
+            </div>
+
+            <!-- Addresses -->
+            <div class="section-card">
+                <h2>📍 Saved Addresses</h2>
+                <div id="addresses-list"><p style="color:var(--text-dim);">Loading...</p></div>
+            </div>
+
+            <!-- Transactions Summary -->
+            <div class="section-card">
+                <h2>💳 Payment History</h2>
+                <div id="payments-summary"><p style="color:var(--text-dim);">Loading...</p></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/api.js"></script>
+    <script src="/js/nav-builder.js"></script>
+    <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+        if (!Auth.isLoggedIn()) { window.location.href = '/login'; return; }
+
+        try {
+            const res = await API.auth.getProfile();
+            const p = res.data;
+
+            document.getElementById('profile-avatar').textContent = (p.full_name || p.username || '?').charAt(0).toUpperCase();
+            document.getElementById('pf-name').value = p.full_name || '';
+            document.getElementById('pf-username').value = p.username || '';
+            document.getElementById('pf-email').value = p.email || '';
+            document.getElementById('pf-phone').value = p.phone || '';
+            document.getElementById('pf-role').value = (p.role || 'customer').charAt(0).toUpperCase() + (p.role || 'customer').slice(1);
+            document.getElementById('pf-since').value = p.created_at ? Utils.formatDate(p.created_at) : 'N/A';
+
+            // Addresses
+            const addrs = p.addresses || [];
+            document.getElementById('addresses-list').innerHTML = addrs.length === 0
+                ? '<p style="color:var(--text-dim);">No saved addresses.</p>'
+                : addrs.map(a => `
+                    <div class="address-card">
+                        <div>
+                            <div class="addr-label">${a.address_label}</div>
+                            <div style="font-size:0.875rem;">${a.address_details}</div>
+                            <div style="font-size:0.8125rem;color:var(--text-dim);">${a.city || ''} ${a.state || ''} ${a.pincode || ''}</div>
+                        </div>
+                    </div>
+                `).join('');
+
+            // Payment history
+            try {
+                const payRes = await API.payments.getMyPayments();
+                const pays = payRes.data || [];
+                document.getElementById('payments-summary').innerHTML = pays.length === 0
+                    ? '<p style="color:var(--text-dim);">No transactions yet.</p>'
+                    : `<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;">
+                        <thead><tr>
+                            <th style="text-align:left;padding:var(--sp-3);font-size:0.75rem;text-transform:uppercase;color:var(--text-dim);border-bottom:1px solid var(--border-subtle);">Date</th>
+                            <th style="text-align:left;padding:var(--sp-3);font-size:0.75rem;text-transform:uppercase;color:var(--text-dim);border-bottom:1px solid var(--border-subtle);">Order</th>
+                            <th style="text-align:left;padding:var(--sp-3);font-size:0.75rem;text-transform:uppercase;color:var(--text-dim);border-bottom:1px solid var(--border-subtle);">Method</th>
+                            <th style="text-align:right;padding:var(--sp-3);font-size:0.75rem;text-transform:uppercase;color:var(--text-dim);border-bottom:1px solid var(--border-subtle);">Amount</th>
+                            <th style="text-align:right;padding:var(--sp-3);font-size:0.75rem;text-transform:uppercase;color:var(--text-dim);border-bottom:1px solid var(--border-subtle);">Status</th>
+                        </tr></thead>
+                        <tbody>${pays.map(p => `<tr>
+                            <td style="padding:var(--sp-3);font-size:0.8125rem;">${Utils.formatDate(p.created_at)}</td>
+                            <td style="padding:var(--sp-3);font-size:0.8125rem;font-weight:600;">#${p.order_id}</td>
+                            <td style="padding:var(--sp-3);font-size:0.8125rem;">${Utils.getPaymentMethodIcon(p.payment_method)} ${Utils.getPaymentMethodLabel(p.payment_method)}</td>
+                            <td style="padding:var(--sp-3);font-size:0.8125rem;font-weight:600;text-align:right;">${Utils.formatPrice(p.amount)}</td>
+                            <td style="padding:var(--sp-3);text-align:right;"><span style="padding:2px 8px;border-radius:var(--radius-full);font-size:0.6875rem;font-weight:700;text-transform:uppercase;${p.payment_status === 'completed' ? 'background:rgba(52,211,153,0.1);color:var(--accent-success);' : 'background:rgba(234,179,8,0.1);color:#eab308;'}">${p.payment_status}</span></td>
+                        </tr>`).join('')}</tbody>
+                    </table></div>`;
+            } catch (err) {
+                document.getElementById('payments-summary').innerHTML = '<p style="color:var(--text-dim);">Could not load payment history.</p>';
+            }
+
+        } catch (err) {
+            Toast.error('Error', 'Could not load profile: ' + err.message);
+        }
+
+        // Save profile
+        document.getElementById('profile-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            try {
+                await API.auth.updateProfile({
+                    full_name: document.getElementById('pf-name').value.trim(),
+                    email: document.getElementById('pf-email').value.trim(),
+                    phone: document.getElementById('pf-phone').value.trim()
+                });
+                Toast.success('Profile updated!');
+                // Update local auth
+                const auth = Auth.get();
+                auth.user.full_name = document.getElementById('pf-name').value.trim();
+                auth.user.email = document.getElementById('pf-email').value.trim();
+                Auth.save(auth);
+            } catch (err) {
+                Toast.error('Error', err.message);
+            }
+        });
+    });
+    </script>
+</body>
+</html>

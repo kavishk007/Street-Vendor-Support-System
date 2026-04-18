@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In — GaliKart</title>
+    <meta name="description" content="Sign in to GaliKart — buy from or sell to your neighborhood">
+    <link rel="stylesheet" href="/css/design-system.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/layouts.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>◆</text></svg>">
+    <style>
+        .auth-wrapper {
+            min-height: 100vh;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+        }
+        .auth-visual {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            background: var(--bg-surface);
+        }
+        .auth-visual img {
+            width: 100%; height: 100%;
+            object-fit: cover; opacity: 0.7;
+        }
+        .auth-visual-overlay {
+            position: absolute; inset: 0;
+            background: linear-gradient(135deg, rgba(9,9,11,0.85), rgba(9,9,11,0.3));
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            padding: var(--sp-8); text-align: center;
+        }
+        .auth-visual-overlay .brand-logo {
+            font-family: var(--font-display);
+            font-size: 2.5rem; font-weight: 800;
+            margin-bottom: var(--sp-4);
+        }
+        .auth-visual-overlay .brand-tagline {
+            font-size: 1.125rem; color: var(--text-secondary);
+            max-width: 340px; line-height: 1.6;
+        }
+        .auth-form-side {
+            display: flex; align-items: center; justify-content: center;
+            padding: var(--sp-8); background: var(--bg-deep);
+        }
+        .auth-card {
+            width: 100%; max-width: 440px;
+        }
+        .auth-card h1 {
+            font-family: var(--font-display);
+            font-size: 1.75rem; font-weight: 700;
+            margin-bottom: var(--sp-2);
+        }
+        .auth-card .subtitle {
+            color: var(--text-secondary); font-size: 0.9375rem;
+            margin-bottom: var(--sp-8);
+        }
+
+        /* Portal Selector */
+        .portal-selector {
+            display: grid; grid-template-columns: 1fr 1fr;
+            gap: var(--sp-3); margin-bottom: var(--sp-6);
+        }
+        .portal-btn {
+            padding: 14px; border-radius: var(--radius-lg);
+            border: 2px solid var(--border-subtle);
+            background: transparent; color: var(--text-secondary);
+            cursor: pointer; text-align: center;
+            transition: all var(--dur-fast) var(--ease-spring);
+            font-weight: 600; font-size: 0.875rem;
+        }
+        .portal-btn:hover {
+            border-color: var(--accent-primary);
+            background: rgba(99,102,241,0.04);
+        }
+        .portal-btn.active {
+            border-color: var(--accent-primary);
+            background: rgba(99,102,241,0.08);
+            color: var(--accent-primary);
+        }
+        .portal-btn .portal-icon {
+            font-size: 1.5rem; display: block; margin-bottom: 4px;
+        }
+
+        /* Tabs */
+        .auth-tabs {
+            display: flex; gap: 0;
+            margin-bottom: var(--sp-6);
+            border-bottom: 1px solid var(--border-subtle);
+        }
+        .auth-tab {
+            flex: 1; padding: var(--sp-3);
+            background: none; border: none;
+            color: var(--text-dim); cursor: pointer;
+            font-weight: 600; font-size: 0.875rem;
+            border-bottom: 2px solid transparent;
+            transition: all var(--dur-fast) var(--ease-smooth);
+        }
+        .auth-tab.active {
+            color: var(--accent-primary);
+            border-bottom-color: var(--accent-primary);
+        }
+
+        /* Form */
+        .auth-form { display: flex; flex-direction: column; gap: var(--sp-4); }
+        .auth-form label {
+            font-size: 0.8125rem; font-weight: 600;
+            color: var(--text-secondary); margin-bottom: 2px;
+        }
+        .auth-form input, .auth-form select {
+            width: 100%; padding: 12px 16px;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-subtle);
+            background: var(--bg-surface);
+            color: var(--text-primary);
+            font-size: 0.9375rem;
+            transition: border-color var(--dur-fast) var(--ease-smooth);
+        }
+        .auth-form input:focus, .auth-form select:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px rgba(99,102,241,0.1);
+        }
+        .auth-form .btn-primary {
+            padding: 14px; font-size: 1rem; font-weight: 700;
+            margin-top: var(--sp-2);
+        }
+        .form-group { display: flex; flex-direction: column; gap: 4px; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); }
+
+        /* Google Button */
+        .btn-google {
+            display: flex; align-items: center; justify-content: center;
+            gap: 10px; padding: 12px; border-radius: var(--radius-md);
+            border: 1px solid var(--border-subtle);
+            background: var(--bg-surface); color: var(--text-primary);
+            font-size: 0.9375rem; font-weight: 600;
+            cursor: pointer; transition: all var(--dur-fast) var(--ease-smooth);
+            width: 100%;
+        }
+        .btn-google:hover {
+            background: var(--bg-elevated);
+            border-color: var(--text-dim);
+        }
+        .btn-google img { width: 20px; height: 20px; }
+
+        .divider {
+            display: flex; align-items: center;
+            gap: var(--sp-4); margin: var(--sp-4) 0;
+            color: var(--text-dim); font-size: 0.8125rem;
+        }
+        .divider::before, .divider::after {
+            content: ''; flex: 1; height: 1px;
+            background: var(--border-subtle);
+        }
+
+        .auth-error {
+            background: rgba(239,68,68,0.08);
+            border: 1px solid rgba(239,68,68,0.2);
+            color: #f87171; padding: 10px 14px;
+            border-radius: var(--radius-md);
+            font-size: 0.8125rem; display: none;
+        }
+
+        .vendor-extra { display: none; }
+        .vendor-extra.show { display: flex; flex-direction: column; gap: var(--sp-4); }
+
+        /* Google Auth Modal */
+        .ga-overlay {
+            display: none; position: fixed; inset: 0;
+            background: rgba(0,0,0,0.6); backdrop-filter: blur(4px);
+            z-index: 9999; align-items: center; justify-content: center;
+        }
+        .ga-overlay.show { display: flex; }
+        .ga-modal {
+            background: var(--bg-elevated); border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-xl); padding: 32px; max-width: 420px; width: 90%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            animation: gaSlideIn 0.25s ease-out;
+        }
+        @keyframes gaSlideIn {
+            from { opacity: 0; transform: translateY(-20px) scale(0.95); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .ga-modal h3 {
+            font-size: 1.25rem; font-weight: 700; margin-bottom: 4px;
+        }
+        .ga-modal .ga-sub {
+            font-size: 0.8125rem; color: var(--text-dim); margin-bottom: 20px;
+        }
+        .ga-modal .ga-google-icon {
+            display: flex; align-items: center; gap: 10px;
+            margin-bottom: 20px; padding: 10px 14px;
+            background: rgba(66,133,244,0.08); border-radius: var(--radius-md);
+            border: 1px solid rgba(66,133,244,0.15);
+        }
+        .ga-modal .ga-google-icon img { width: 24px; height: 24px; }
+        .ga-modal .ga-google-icon span {
+            font-weight: 600; font-size: 0.875rem; color: var(--text-primary);
+        }
+        .ga-modal .ga-input {
+            width: 100%; padding: 12px 16px; border-radius: var(--radius-md);
+            border: 1px solid var(--border-subtle); background: var(--bg-surface);
+            color: var(--text-primary); font-size: 0.9375rem; margin-bottom: 16px;
+        }
+        .ga-modal .ga-input:focus {
+            outline: none; border-color: #4285f4;
+            box-shadow: 0 0 0 3px rgba(66,133,244,0.15);
+        }
+        .ga-modal .ga-error {
+            color: #f87171; font-size: 0.8125rem; margin-bottom: 12px; display: none;
+        }
+        .ga-modal .ga-btns {
+            display: flex; gap: 10px; margin-top: 4px;
+        }
+        .ga-modal .ga-btn-primary {
+            flex: 1; padding: 12px; border-radius: var(--radius-md);
+            background: #4285f4; color: #fff; border: none;
+            font-weight: 700; font-size: 0.9375rem; cursor: pointer;
+            transition: background 0.15s;
+        }
+        .ga-modal .ga-btn-primary:hover { background: #3367d6; }
+        .ga-modal .ga-btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+        .ga-modal .ga-btn-cancel {
+            padding: 12px 20px; border-radius: var(--radius-md);
+            background: transparent; color: var(--text-dim); border: 1px solid var(--border-subtle);
+            font-weight: 600; font-size: 0.9375rem; cursor: pointer;
+        }
+
+        @media (max-width: 768px) {
+            .auth-wrapper { grid-template-columns: 1fr; }
+            .auth-visual { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="auth-wrapper">
+        <!-- Left visual panel -->
+        <div class="auth-visual">
+            <img src="/assets/images/hero-illustration.png" alt="GaliKart marketplace">
+            <div class="auth-visual-overlay">
+                <div class="brand-logo">
+                    <span style="color:var(--accent-primary);">◆</span> GaliKart
+                </div>
+                <p class="brand-tagline">
+                    Your one-stop local marketplace. Buy products or start selling — all from your neighbourhood.
+                </p>
+                <div style="display:flex;gap:var(--sp-6);margin-top:var(--sp-8);">
+                    <div style="text-align:center;">
+                        <div style="font-size:1.5rem;font-weight:700;color:var(--accent-primary);">15+</div>
+                        <div style="font-size:0.75rem;color:var(--text-dim);">Local Vendors</div>
+                    </div>
+                    <div style="text-align:center;">
+                        <div style="font-size:1.5rem;font-weight:700;color:var(--accent-secondary);">40+</div>
+                        <div style="font-size:0.75rem;color:var(--text-dim);">Products</div>
+                    </div>
+                    <div style="text-align:center;">
+                        <div style="font-size:1.5rem;font-weight:700;color:var(--accent-success);">10+</div>
+                        <div style="font-size:0.75rem;color:var(--text-dim);">Categories</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right form panel -->
+        <div class="auth-form-side">
+            <div class="auth-card">
+                <h1>Welcome to <span style="color:var(--accent-primary);">GaliKart</span></h1>
+                <p class="subtitle">Choose how you'd like to continue</p>
+
+                <!-- Portal Selector -->
+                <div class="portal-selector">
+                    <button class="portal-btn active" data-portal="customer" id="portal-customer">
+                        <span class="portal-icon">🛍️</span>
+                        I'm a Customer
+                    </button>
+                    <button class="portal-btn" data-portal="vendor" id="portal-vendor">
+                        <span class="portal-icon">🏪</span>
+                        I'm a Vendor
+                    </button>
+                </div>
+
+                <!-- Sign In / Register Tabs -->
+                <div class="auth-tabs">
+                    <button class="auth-tab active" data-tab="login" id="tab-login">Sign In</button>
+                    <button class="auth-tab" data-tab="register" id="tab-register">Create Account</button>
+                </div>
+
+                <div class="auth-error" id="auth-error"></div>
+
+                <!-- LOGIN FORM -->
+                <form class="auth-form" id="form-login">
+                    <div class="form-group">
+                        <label for="login-email">Email or Username</label>
+                        <input type="text" id="login-email" placeholder="you@example.com" required autocomplete="username">
+                    </div>
+                    <div class="form-group">
+                        <label for="login-password">Password</label>
+                        <input type="password" id="login-password" placeholder="••••••••" required autocomplete="current-password">
+                    </div>
+                    <button type="submit" class="btn btn-primary" id="login-submit">Sign In</button>
+
+                    <div class="divider">or continue with</div>
+                    <button type="button" class="btn-google" id="google-login-btn">
+                        <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google">
+                        Sign in with Google
+                    </button>
+                </form>
+
+                <!-- REGISTER FORM -->
+                <form class="auth-form" id="form-register" style="display:none;">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="reg-fullname">Full Name</label>
+                            <input type="text" id="reg-fullname" placeholder="John Doe" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="reg-username">Username</label>
+                            <input type="text" id="reg-username" placeholder="johndoe" required minlength="3">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="reg-email">Email</label>
+                        <input type="email" id="reg-email" placeholder="you@example.com" required>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="reg-phone">Phone</label>
+                            <input type="tel" id="reg-phone" placeholder="9876543210">
+                        </div>
+                        <div class="form-group">
+                            <label for="reg-password">Password</label>
+                            <input type="password" id="reg-password" placeholder="Min 6 chars" required minlength="6">
+                        </div>
+                    </div>
+
+                    <!-- Vendor-specific fields -->
+                    <div class="vendor-extra" id="vendor-extra-fields">
+                        <div class="form-group">
+                            <label for="reg-shopname">Shop / Business Name</label>
+                            <input type="text" id="reg-shopname" placeholder="e.g. TechZone Electronics">
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary" id="reg-submit">Create Account</button>
+
+                    <div class="divider">or continue with</div>
+                    <button type="button" class="btn-google" id="google-reg-btn">
+                        <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google">
+                        Sign up with Google
+                    </button>
+                </form>
+
+                <p style="text-align:center;margin-top:var(--sp-6);font-size:0.8125rem;color:var(--text-dim);">
+                    <a href="/" style="color:var(--accent-primary);">← Back to GaliKart</a>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Google Auth Modal -->
+    <div class="ga-overlay" id="ga-overlay">
+        <div class="ga-modal">
+            <h3>Continue with Google</h3>
+            <p class="ga-sub">Enter your Google email to sign in or create a new account</p>
+            <div class="ga-google-icon">
+                <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google">
+                <span>Google Account</span>
+            </div>
+            <input type="email" class="ga-input" id="ga-email" placeholder="your.email@gmail.com" autocomplete="email">
+            <div class="ga-error" id="ga-error"></div>
+            <div class="ga-btns">
+                <button class="ga-btn-cancel" id="ga-cancel">Cancel</button>
+                <button class="ga-btn-primary" id="ga-submit">Continue</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/api.js"></script>
+    <script>
+        // ── State ──
+        let currentPortal = 'customer'; // 'customer' | 'vendor'
+        let currentTab = 'login';
+
+        // ── Portal Selector ──
+        document.querySelectorAll('.portal-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.portal-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentPortal = btn.dataset.portal;
+
+                // Show/hide vendor fields
+                const vendorFields = document.getElementById('vendor-extra-fields');
+                if (currentPortal === 'vendor') {
+                    vendorFields.classList.add('show');
+                } else {
+                    vendorFields.classList.remove('show');
+                }
+            });
+        });
+
+        // ── Tabs ──
+        document.querySelectorAll('.auth-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                currentTab = tab.dataset.tab;
+
+                document.getElementById('form-login').style.display = currentTab === 'login' ? 'flex' : 'none';
+                document.getElementById('form-register').style.display = currentTab === 'register' ? 'flex' : 'none';
+                hideError();
+            });
+        });
+
+        // ── Error display ──
+        function showError(msg) {
+            const el = document.getElementById('auth-error');
+            el.textContent = msg;
+            el.style.display = 'block';
+        }
+        function hideError() {
+            document.getElementById('auth-error').style.display = 'none';
+        }
+
+        // ── Login ──
+        document.getElementById('form-login').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            hideError();
+            const btn = document.getElementById('login-submit');
+            btn.textContent = 'Signing in...';
+            btn.disabled = true;
+
+            try {
+                const res = await API.auth.login({
+                    login: document.getElementById('login-email').value.trim(),
+                    password: document.getElementById('login-password').value
+                });
+
+                Auth.save(res.data);
+                Toast.success('Welcome back!', `Signed in as ${res.data.user.full_name}`);
+
+                // Redirect based on role
+                setTimeout(() => {
+                    if (res.data.user.role === 'vendor') {
+                        window.location.href = '/vendor-portal';
+                    } else {
+                        window.location.href = '/catalog';
+                    }
+                }, 500);
+            } catch (err) {
+                showError(err.message);
+                btn.textContent = 'Sign In';
+                btn.disabled = false;
+            }
+        });
+
+        // ── Register ──
+        document.getElementById('form-register').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            hideError();
+            const btn = document.getElementById('reg-submit');
+            btn.textContent = 'Creating account...';
+            btn.disabled = true;
+
+            try {
+                const data = {
+                    username: document.getElementById('reg-username').value.trim(),
+                    email: document.getElementById('reg-email').value.trim(),
+                    password: document.getElementById('reg-password').value,
+                    full_name: document.getElementById('reg-fullname').value.trim(),
+                    phone: document.getElementById('reg-phone').value.trim(),
+                    role: currentPortal
+                };
+
+                if (currentPortal === 'vendor') {
+                    data.shop_name = document.getElementById('reg-shopname').value.trim();
+                }
+
+                const res = await API.auth.register(data);
+                Auth.save(res.data);
+                Toast.success('Account created!', `Welcome to GaliKart, ${res.data.user.full_name}`);
+
+                setTimeout(() => {
+                    if (res.data.user.role === 'vendor') {
+                        window.location.href = '/vendor-portal';
+                    } else {
+                        window.location.href = '/catalog';
+                    }
+                }, 500);
+            } catch (err) {
+                showError(err.message);
+                btn.textContent = 'Create Account';
+                btn.disabled = false;
+            }
+        });
+
+        // ── Google Auth (inline modal) ──
+        const gaOverlay = document.getElementById('ga-overlay');
+        const gaEmail = document.getElementById('ga-email');
+        const gaError = document.getElementById('ga-error');
+        const gaSubmit = document.getElementById('ga-submit');
+        const gaCancel = document.getElementById('ga-cancel');
+
+        function openGoogleModal() {
+            hideError();
+            gaEmail.value = '';
+            gaError.style.display = 'none';
+            gaSubmit.disabled = false;
+            gaSubmit.textContent = 'Continue';
+            gaOverlay.classList.add('show');
+            setTimeout(() => gaEmail.focus(), 100);
+        }
+
+        function closeGoogleModal() {
+            gaOverlay.classList.remove('show');
+        }
+
+        gaCancel.addEventListener('click', closeGoogleModal);
+        gaOverlay.addEventListener('click', (e) => { if (e.target === gaOverlay) closeGoogleModal(); });
+
+        gaEmail.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') { e.preventDefault(); gaSubmit.click(); }
+            if (e.key === 'Escape') closeGoogleModal();
+        });
+
+        gaSubmit.addEventListener('click', async () => {
+            const email = gaEmail.value.trim();
+            if (!email || !email.includes('@')) {
+                gaError.textContent = 'Please enter a valid email address.';
+                gaError.style.display = 'block';
+                gaEmail.focus();
+                return;
+            }
+
+            gaSubmit.disabled = true;
+            gaSubmit.textContent = 'Signing in...';
+            gaError.style.display = 'none';
+
+            const name = email.split('@')[0].replace(/[._]/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+
+            try {
+                const res = await API.auth.google({
+                    email: email,
+                    full_name: name,
+                    name: name,
+                    role: currentPortal
+                });
+                Auth.save(res.data);
+                closeGoogleModal();
+                const action = res.data.isNew ? 'Account created' : 'Signed in';
+                Toast.success(action + '!', `Welcome, ${res.data.user.full_name}`);
+
+                setTimeout(() => {
+                    if (res.data.user.role === 'vendor') {
+                        window.location.href = '/vendor-portal';
+                    } else {
+                        window.location.href = '/catalog';
+                    }
+                }, 500);
+            } catch (err) {
+                gaError.textContent = err.message;
+                gaError.style.display = 'block';
+                gaSubmit.disabled = false;
+                gaSubmit.textContent = 'Continue';
+            }
+        });
+
+        document.getElementById('google-login-btn').addEventListener('click', openGoogleModal);
+        document.getElementById('google-reg-btn').addEventListener('click', openGoogleModal);
+
+        // ── Auto-redirect if already logged in ──
+        if (Auth.isLoggedIn() && !new URLSearchParams(window.location.search).has('force')) {
+            const user = Auth.getUser();
+            if (user.role === 'vendor') {
+                window.location.href = '/vendor-portal';
+            } else {
+                window.location.href = '/catalog';
+            }
+        }
+    </script>
+</body>
+</html>

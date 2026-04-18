@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Browse the full GaliKart Product Catalog. Filter by category, vendor, price and more.">
+    <title>Product Catalog — GaliKart</title>
+    <link rel="stylesheet" href="/css/design-system.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/layouts.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>◆</text></svg>">
+</head>
+<script src="/js/auth-guard.js" data-require="any"></script>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="navbar-inner">
+            <a href="/" class="navbar-brand"><span class="brand-icon">◆</span><span>GaliKart</span></a>
+            <button class="mobile-menu-btn" id="mobile-menu-toggle" aria-label="Toggle menu">☰</button>
+            <ul class="nav-links" id="nav-links">
+                <!-- Built by nav-builder.js -->
+            </ul>
+            <div class="nav-actions" id="nav-actions">
+                <!-- Built by nav-builder.js -->
+            </div>
+        </div>
+    </nav>
+
+    <main class="page-content">
+        <div class="container" style="padding-top: var(--sp-8);">
+            <!-- Page Header -->
+            <div class="section-header">
+                <div>
+                    <h1 class="display-lg">Product Catalog</h1>
+                    <p class="body-md text-muted" id="results-count">Loading...</p>
+                </div>
+                <div class="flex gap-3 items-center">
+                    <select class="input-field select-field" id="sort-select" style="width: 180px;" aria-label="Sort by">
+                        <option value="name">Sort: Name A-Z</option>
+                        <option value="price_asc">Price: Low → High</option>
+                        <option value="price_desc">Price: High → Low</option>
+                        <option value="vendor">Sort: Vendor</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Catalog Layout -->
+            <div class="catalog-layout">
+                <!-- Sidebar Filters -->
+                <aside class="catalog-sidebar" id="filter-sidebar">
+                    <div class="flex justify-between items-center" style="margin-bottom: var(--sp-6);">
+                        <h3 class="heading-sm">Filters</h3>
+                        <button class="btn btn-tertiary btn-sm" id="clear-filters">Clear All</button>
+                    </div>
+
+                    <!-- Search -->
+                    <div class="filter-group">
+                        <div class="filter-title">Search</div>
+                        <div class="search-wrap">
+                            <span class="search-icon">🔍</span>
+                            <input type="text" class="input-field" id="search-input" placeholder="Search products...">
+                        </div>
+                    </div>
+
+                    <!-- Categories -->
+                    <div class="filter-group">
+                        <div class="filter-title">Category</div>
+                        <div id="category-filters" class="flex flex-col gap-2">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+
+                    <!-- Vendors -->
+                    <div class="filter-group">
+                        <div class="filter-title">Vendor</div>
+                        <select class="input-field select-field" id="vendor-filter" aria-label="Filter by vendor">
+                            <option value="">All Vendors</option>
+                        </select>
+                    </div>
+
+                    <!-- Price Range -->
+                    <div class="filter-group">
+                        <div class="filter-title">Price Range</div>
+                        <div class="flex gap-3">
+                            <input type="number" class="input-field" id="min-price" placeholder="Min ₹" style="width: 50%;" min="0">
+                            <input type="number" class="input-field" id="max-price" placeholder="Max ₹" style="width: 50%;" min="0">
+                        </div>
+                    </div>
+
+                    <!-- Availability -->
+                    <div class="filter-group" style="border-bottom: none;">
+                        <label class="flex items-center gap-3" style="cursor: pointer;">
+                            <input type="checkbox" id="available-only" checked style="accent-color: var(--accent-saffron); width: 18px; height: 18px;">
+                            <span class="body-md">Available only</span>
+                        </label>
+                    </div>
+                </aside>
+
+                <!-- Product Grid -->
+                <section>
+                    <div class="product-grid stagger-children" id="product-grid">
+                        <!-- Products rendered here -->
+                    </div>
+                    <div id="empty-state" class="empty-state" style="display:none;">
+                        <div class="empty-icon">🍽️</div>
+                        <div class="empty-title">No items found</div>
+                        <p class="body-sm text-dim">Try adjusting your filters or search term.</p>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <script src="/js/api.js"></script>
+    <script src="/js/nav-builder.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            // Mobile menu
+            document.getElementById('mobile-menu-toggle').addEventListener('click', () => {
+                document.getElementById('nav-links').classList.toggle('open');
+            });
+
+            let allItems = [];
+            let vendors = [];
+
+            // Load initial data
+            try {
+                const [vpRes, vendorsRes, catRes] = await Promise.all([
+                    API.vendorProducts.getAll(),
+                    API.vendors.getAll(),
+                    API.products.getCategories()
+                ]);
+
+                allItems = vpRes.data;
+                vendors = vendorsRes.data;
+
+                // Populate vendor filter
+                const vendorSelect = document.getElementById('vendor-filter');
+                vendors.forEach(v => {
+                    const opt = document.createElement('option');
+                    opt.value = v.vendor_id;
+                    opt.textContent = v.vendor_name;
+                    vendorSelect.appendChild(opt);
+                });
+
+                // Populate category checkboxes
+                const catContainer = document.getElementById('category-filters');
+                catRes.data.forEach(cat => {
+                    catContainer.innerHTML += `
+                        <label class="flex items-center gap-2" style="cursor:pointer;">
+                            <input type="checkbox" class="cat-checkbox" value="${cat}" checked
+                                style="accent-color: var(--accent-saffron); width: 16px; height: 16px;">
+                            <span class="body-sm">${Utils.getCategoryEmoji(cat)} ${cat}</span>
+                        </label>
+                    `;
+                });
+
+                // Apply URL params
+                const params = new URLSearchParams(window.location.search);
+                if (params.get('search')) document.getElementById('search-input').value = params.get('search');
+                if (params.get('category')) {
+                    document.querySelectorAll('.cat-checkbox').forEach(cb => {
+                        cb.checked = cb.value === params.get('category');
+                    });
+                }
+
+                applyFilters();
+            } catch (err) {
+                Toast.error('Load Failed', 'Could not connect to server');
+            }
+
+            function applyFilters() {
+                const search = document.getElementById('search-input').value.toLowerCase();
+                const vendorId = document.getElementById('vendor-filter').value;
+                const minPrice = parseFloat(document.getElementById('min-price').value) || 0;
+                const maxPrice = parseFloat(document.getElementById('max-price').value) || Infinity;
+                const availableOnly = document.getElementById('available-only').checked;
+                const selectedCats = [...document.querySelectorAll('.cat-checkbox:checked')].map(c => c.value);
+                const sort = document.getElementById('sort-select').value;
+
+                let filtered = allItems.filter(item => {
+                    if (search && !item.product_name.toLowerCase().includes(search) && !item.vendor_name.toLowerCase().includes(search)) return false;
+                    if (vendorId && item.vendor_id != vendorId) return false;
+                    if (item.price < minPrice || item.price > maxPrice) return false;
+                    if (availableOnly && item.availability_status !== 'available') return false;
+                    if (selectedCats.length > 0 && item.category && !selectedCats.includes(item.category)) return false;
+                    return true;
+                });
+
+                // Sort
+                const sortFns = {
+                    'name': (a, b) => a.product_name.localeCompare(b.product_name),
+                    'price_asc': (a, b) => a.price - b.price,
+                    'price_desc': (a, b) => b.price - a.price,
+                    'vendor': (a, b) => a.vendor_name.localeCompare(b.vendor_name)
+                };
+                filtered.sort(sortFns[sort] || sortFns.name);
+
+                renderProducts(filtered);
+            }
+
+            function renderProducts(items) {
+                const grid = document.getElementById('product-grid');
+                const empty = document.getElementById('empty-state');
+                const countEl = document.getElementById('results-count');
+
+                countEl.textContent = `${items.length} item${items.length !== 1 ? 's' : ''} found`;
+
+                if (items.length === 0) {
+                    grid.innerHTML = '';
+                    empty.style.display = 'block';
+                    return;
+                }
+
+                empty.style.display = 'none';
+                grid.innerHTML = items.map(vp => {
+                    const imgSrc = vp.image_url || Utils.getCategoryImage(vp.category);
+                    const imgHtml = imgSrc
+                        ? `<div class="card-image-placeholder" style="background-image:url('${imgSrc}');background-size:cover;background-position:center;"></div>`
+                        : `<div class="card-image-placeholder">${Utils.getCategoryEmoji(vp.category)}</div>`;
+                    return `
+                    <div class="card" id="product-card-${vp.vendor_product_id}">
+                        ${imgHtml}
+                        <div class="card-body">
+                            <div class="flex justify-between items-center" style="margin-bottom: var(--sp-2);">
+                                <span class="badge badge-saffron">${vp.category || 'General'}</span>
+                                <span class="flex items-center gap-1">
+                                    <span class="status-dot ${vp.availability_status}"></span>
+                                    <span class="body-sm text-dim">${vp.stock_quantity > 0 ? vp.stock_quantity + ' left' : 'Out'}</span>
+                                </span>
+                            </div>
+                            <h3 class="heading-sm" style="margin-bottom: 2px;">${vp.product_name}</h3>
+                            <p class="body-sm text-dim" style="margin-bottom: var(--sp-3);">${vp.vendor_name}</p>
+                            <div class="flex justify-between items-center">
+                                <span class="price price-md">${Utils.formatPrice(vp.price)}</span>
+                                <button class="btn btn-primary btn-sm add-btn"
+                                    ${vp.availability_status !== 'available' ? 'disabled style="opacity:0.4;cursor:not-allowed;"' : ''}
+                                    data-vp='${JSON.stringify(vp).replace(/'/g, "&#39;")}'>
+                                    ${vp.availability_status === 'available' ? '+ Add' : 'Unavailable'}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    `;
+                }).join('');
+
+                // Add to cart handlers
+                grid.querySelectorAll('.add-btn:not([disabled])').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        Cart.addItem(JSON.parse(btn.dataset.vp));
+                    });
+                });
+            }
+
+            // Event listeners for filters
+            const debouncedFilter = Utils.debounce(applyFilters, 250);
+            document.getElementById('search-input').addEventListener('input', debouncedFilter);
+            document.getElementById('vendor-filter').addEventListener('change', applyFilters);
+            document.getElementById('min-price').addEventListener('input', debouncedFilter);
+            document.getElementById('max-price').addEventListener('input', debouncedFilter);
+            document.getElementById('available-only').addEventListener('change', applyFilters);
+            document.getElementById('sort-select').addEventListener('change', applyFilters);
+            document.getElementById('category-filters').addEventListener('change', applyFilters);
+
+            document.getElementById('clear-filters').addEventListener('click', () => {
+                document.getElementById('search-input').value = '';
+                document.getElementById('vendor-filter').value = '';
+                document.getElementById('min-price').value = '';
+                document.getElementById('max-price').value = '';
+                document.getElementById('available-only').checked = true;
+                document.querySelectorAll('.cat-checkbox').forEach(c => c.checked = true);
+                document.getElementById('sort-select').value = 'name';
+                applyFilters();
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Orders — GaliKart</title>
+    <meta name="description" content="View your order history and transaction details">
+    <link rel="stylesheet" href="/css/design-system.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/layouts.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>◆</text></svg>">
+    <style>
+        .orders-container { max-width: 900px; margin: 0 auto; padding: var(--sp-8); }
+        .page-header { margin-bottom: var(--sp-8); }
+        .page-header h1 { font-family: var(--font-display); font-size: 2rem; font-weight: 700; margin-bottom: var(--sp-2); }
+        .page-header p { color: var(--text-dim); }
+        .order-tabs { display: flex; gap: 0; margin-bottom: var(--sp-6); border-bottom: 1px solid var(--border-subtle); }
+        .order-tab { padding: var(--sp-3) var(--sp-5); background: none; border: none; color: var(--text-dim); cursor: pointer; font-weight: 600; font-size: 0.875rem; border-bottom: 2px solid transparent; transition: all var(--dur-fast) var(--ease-smooth); }
+        .order-tab.active { color: var(--accent-primary); border-bottom-color: var(--accent-primary); }
+        .order-card { background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-xl); padding: var(--sp-6); margin-bottom: var(--sp-5); transition: all var(--dur-fast) var(--ease-spring); }
+        .order-card:hover { border-color: rgba(99,102,241,0.2); }
+        .oc-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--sp-4); }
+        .oc-id { font-weight: 700; font-size: 1.125rem; }
+        .oc-date { font-size: 0.8125rem; color: var(--text-dim); }
+        .oc-items { background: var(--bg-elevated); border-radius: var(--radius-md); padding: var(--sp-4); margin-bottom: var(--sp-4); }
+        .oc-item { display: flex; justify-content: space-between; align-items: center; padding: var(--sp-2) 0; font-size: 0.875rem; }
+        .oc-item + .oc-item { border-top: 1px solid rgba(99,102,241,0.05); }
+        .oc-footer { display: flex; justify-content: space-between; align-items: center; }
+        .badge-status { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: var(--radius-full); font-size: 0.75rem; font-weight: 700; text-transform: uppercase; }
+        .badge-pending { background: rgba(234,179,8,0.1); color: #eab308; }
+        .badge-confirmed, .badge-preparing { background: rgba(99,102,241,0.1); color: var(--accent-primary); }
+        .badge-shipped { background: rgba(6,182,212,0.1); color: var(--accent-secondary); }
+        .badge-delivered { background: rgba(52,211,153,0.1); color: var(--accent-success); }
+        .badge-cancelled { background: rgba(239,68,68,0.1); color: #f87171; }
+        .payment-info { display: flex; align-items: center; gap: var(--sp-3); font-size: 0.8125rem; color: var(--text-dim); margin-top: var(--sp-3); padding-top: var(--sp-3); border-top: 1px solid var(--border-subtle); }
+        .payment-info .txn { font-family: monospace; font-size: 0.75rem; }
+        .empty-state { text-align: center; padding: var(--sp-12); }
+        .empty-state .icon { font-size: 3rem; margin-bottom: var(--sp-4); }
+        .empty-state h3 { font-family: var(--font-display); font-size: 1.25rem; margin-bottom: var(--sp-2); }
+        .empty-state p { color: var(--text-dim); margin-bottom: var(--sp-6); }
+
+        /* Timeline tracker */
+        .order-timeline { display: flex; gap: 0; margin: var(--sp-4) 0; }
+        .timeline-step { flex: 1; text-align: center; position: relative; }
+        .timeline-step::before { content: ''; position: absolute; top: 12px; left: 0; right: 0; height: 2px; background: var(--border-subtle); z-index: 0; }
+        .timeline-step:first-child::before { left: 50%; }
+        .timeline-step:last-child::before { right: 50%; }
+        .timeline-step.completed::before { background: var(--accent-success); }
+        .timeline-step.current::before { background: linear-gradient(to right, var(--accent-success), var(--accent-primary)); }
+        .timeline-dot { width: 24px; height: 24px; border-radius: 50%; background: var(--bg-elevated); border: 2px solid var(--border-subtle); display: flex; align-items: center; justify-content: center; margin: 0 auto var(--sp-2); position: relative; z-index: 1; font-size: 0.6rem; }
+        .timeline-step.completed .timeline-dot { background: var(--accent-success); border-color: var(--accent-success); color: #fff; }
+        .timeline-step.current .timeline-dot { background: var(--accent-primary); border-color: var(--accent-primary); color: #fff; animation: pulse 2s infinite; }
+        @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(99,102,241,0.4); } 50% { box-shadow: 0 0 0 8px rgba(99,102,241,0); } }
+        .timeline-label { font-size: 0.6875rem; color: var(--text-dim); }
+        .timeline-step.completed .timeline-label { color: var(--accent-success); }
+        .timeline-step.current .timeline-label { color: var(--accent-primary); font-weight: 600; }
+    </style>
+</head>
+<script src="/js/auth-guard.js" data-require="any"></script>
+<body>
+    <nav class="navbar" id="main-navbar">
+        <div class="container flex justify-between items-center">
+            <a href="/" class="navbar-brand"><span class="brand-icon">◆</span><span>GaliKart</span></a>
+            <div class="nav-links" id="nav-links"></div>
+            <div class="nav-actions" id="nav-actions">
+                <button class="btn btn-icon btn-tertiary" id="mobile-menu-toggle" aria-label="Menu">☰</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="page-content">
+        <div class="orders-container">
+            <div class="page-header">
+                <h1>📦 My Orders</h1>
+                <p>Track your orders and view transaction history</p>
+            </div>
+
+            <div class="order-tabs">
+                <button class="order-tab active" data-filter="all">All Orders</button>
+                <button class="order-tab" data-filter="active">Active</button>
+                <button class="order-tab" data-filter="delivered">Delivered</button>
+                <button class="order-tab" data-filter="cancelled">Cancelled</button>
+            </div>
+
+            <div id="orders-list"><p style="color:var(--text-dim);">Loading your orders...</p></div>
+        </div>
+    </div>
+
+    <script src="/js/api.js"></script>
+    <script src="/js/nav-builder.js"></script>
+    <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+        if (!Auth.isLoggedIn()) { window.location.href = '/login'; return; }
+
+        let allOrders = [];
+        let allPayments = [];
+
+        const statuses = ['pending', 'confirmed', 'preparing', 'shipped', 'delivered'];
+
+        function getTimeline(status) {
+            const idx = statuses.indexOf(status);
+            return statuses.map((s, i) => {
+                let cls = '';
+                if (i < idx) cls = 'completed';
+                else if (i === idx) cls = 'current';
+                return `<div class="timeline-step ${cls}">
+                    <div class="timeline-dot">${i < idx ? '✓' : (i === idx ? '●' : '')}</div>
+                    <div class="timeline-label">${s.charAt(0).toUpperCase() + s.slice(1)}</div>
+                </div>`;
+            }).join('');
+        }
+
+        function renderOrders(filter = 'all') {
+            let filtered = allOrders;
+            if (filter === 'active') filtered = allOrders.filter(o => ['pending','confirmed','preparing','shipped'].includes(o.status));
+            else if (filter === 'delivered') filtered = allOrders.filter(o => o.status === 'delivered');
+            else if (filter === 'cancelled') filtered = allOrders.filter(o => o.status === 'cancelled');
+
+            const container = document.getElementById('orders-list');
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="icon">${filter === 'all' ? '📦' : '🔍'}</div>
+                        <h3>No ${filter === 'all' ? '' : filter + ' '}orders found</h3>
+                        <p>${filter === 'all' ? 'Start shopping to see your orders here!' : 'No orders match this filter.'}</p>
+                        <a href="/catalog" class="btn btn-primary">Browse Products</a>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.map(order => {
+                const payment = allPayments.find(p => p.order_id === order.order_id);
+                return `
+                    <div class="order-card">
+                        <div class="oc-header">
+                            <div>
+                                <span class="oc-id">Order #${order.order_id}</span>
+                                <span class="oc-date" style="margin-left:var(--sp-3);">${Utils.formatDate(order.order_date)}</span>
+                            </div>
+                            <span class="badge-status badge-${order.status}">${order.status}</span>
+                        </div>
+
+                        ${order.status !== 'cancelled' ? `<div class="order-timeline">${getTimeline(order.status)}</div>` : ''}
+
+                        <div class="oc-items">
+                            ${(order.items || []).map(i => `
+                                <div class="oc-item">
+                                    <span>${i.quantity}× ${i.product_name} <span style="color:var(--text-dim);font-size:0.75rem;">from ${i.vendor_name || 'Vendor'}</span></span>
+                                    <span style="font-weight:600;">${Utils.formatPrice(i.quantity * i.unit_price)}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+
+                        <div class="oc-footer">
+                            <span style="font-weight:700;font-size:1.125rem;">${Utils.formatPrice(order.total_amount)}</span>
+                        </div>
+
+                        ${payment ? `
+                            <div class="payment-info">
+                                <span>${Utils.getPaymentMethodIcon(payment.payment_method)}</span>
+                                <span>Paid via ${Utils.getPaymentMethodLabel(payment.payment_method)}</span>
+                                ${payment.transaction_ref ? `<span class="txn">${payment.transaction_ref}</span>` : ''}
+                                <span class="badge-status badge-${payment.payment_status === 'completed' ? 'delivered' : payment.payment_status === 'pending' ? 'pending' : 'cancelled'}" style="margin-left:auto;">${payment.payment_status}</span>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Load data
+        try {
+            const [ordersRes, paymentsRes] = await Promise.all([
+                API.orders.getAll(),
+                API.payments.getMyPayments().catch(() => ({ data: [] }))
+            ]);
+
+            allOrders = ordersRes.data || [];
+            allPayments = paymentsRes.data || [];
+
+            // Filter to only show user's orders
+            const user = Auth.getUser();
+            if (user.customer_id) {
+                allOrders = allOrders.filter(o => o.customer_id === user.customer_id);
+            }
+
+            renderOrders('all');
+        } catch (err) {
+            document.getElementById('orders-list').innerHTML = `<p style="color:#f87171;">Failed to load orders: ${err.message}</p>`;
+        }
+
+        // Tab filtering
+        document.querySelectorAll('.order-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.order-tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                renderOrders(tab.dataset.filter);
+            });
+        });
+    });
+    </script>
+</body>
+</html>

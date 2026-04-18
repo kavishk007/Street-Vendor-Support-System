@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Orders — GaliKart</title>
+    <link rel="stylesheet" href="/css/design-system.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/layouts.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>◆</text></svg>">
+</head>
+<script src="/js/auth-guard.js" data-require="any"></script>
+<body>
+    <nav class="navbar">
+        <div class="navbar-inner">
+            <a href="/" class="navbar-brand"><span class="brand-icon">◆</span><span>GaliKart</span></a>
+            <button class="mobile-menu-btn" id="mobile-menu-toggle" aria-label="Toggle menu">☰</button>
+            <ul class="nav-links" id="nav-links"></ul>
+            <div class="nav-actions" id="nav-actions"></div>
+        </div>
+    </nav>
+
+    <main class="page-content">
+        <div class="container" style="padding-top: var(--sp-8);">
+            <div class="section-header">
+                <div>
+                    <h1 class="display-lg">Orders</h1>
+                    <p class="body-md text-muted">Track and manage all orders</p>
+                </div>
+                <div class="flex gap-3">
+                    <select class="input-field select-field" id="status-filter" style="width:160px;">
+                        <option value="">All Statuses</option>
+                        <option value="pending">Pending</option>
+                        <option value="confirmed">Confirmed</option>
+                        <option value="preparing">Preparing</option>
+                        <option value="shipped">Shipped</option>
+                        <option value="delivered">Delivered</option>
+                        <option value="cancelled">Cancelled</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="orders-list" class="flex flex-col gap-4"></div>
+            <div id="orders-empty" class="empty-state" style="display:none;">
+                <div class="empty-icon">📋</div>
+                <div class="empty-title">No orders found</div>
+            </div>
+
+            <!-- Order Detail Modal -->
+            <div class="modal-overlay hidden" id="order-modal-overlay">
+                <div class="modal" style="max-width: 700px;">
+                    <div class="modal-header">
+                        <h3 id="order-modal-title">Order Details</h3>
+                        <button class="btn btn-icon btn-tertiary" id="order-modal-close">✕</button>
+                    </div>
+                    <div class="modal-body" id="order-modal-body"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="/js/api.js"></script>
+    <script src="/js/nav-builder.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            document.getElementById('mobile-menu-toggle')?.addEventListener('click', () => {
+                document.getElementById('nav-links').classList.toggle('open');
+            });
+
+            const orderModal = document.getElementById('order-modal-overlay');
+            document.getElementById('order-modal-close').addEventListener('click', () => orderModal.classList.add('hidden'));
+            orderModal.addEventListener('click', (e) => { if (e.target === orderModal) orderModal.classList.add('hidden'); });
+
+            async function loadOrders() {
+                const status = document.getElementById('status-filter').value;
+                try {
+                    const res = await API.orders.getAll(status ? { status } : {});
+                    const orders = res.data;
+                    const list = document.getElementById('orders-list');
+                    const empty = document.getElementById('orders-empty');
+
+                    if (orders.length === 0) {
+                        list.innerHTML = '';
+                        empty.style.display = 'block';
+                        return;
+                    }
+
+                    empty.style.display = 'none';
+                    list.innerHTML = orders.map(o => `
+                        <div class="card" style="cursor: pointer; padding: var(--sp-5) var(--sp-6);" onclick="showOrderDetail(${o.order_id})" id="order-card-${o.order_id}">
+                            <div class="flex justify-between items-center">
+                                <div>
+                                    <div class="flex items-center gap-3">
+                                        <span class="heading-sm">Order #${o.order_id}</span>
+                                        <span class="badge badge-${Utils.getStatusColor(o.status)}">${o.status}</span>
+                                    </div>
+                                    <div class="body-sm text-dim" style="margin-top: 4px;">${o.customer_name || 'Customer'} • ${Utils.formatDate(o.order_date)} • ${o.item_count} items</div>
+                                </div>
+                                <div class="price price-lg">${Utils.formatPrice(o.total_amount)}</div>
+                            </div>
+                        </div>
+                    `).join('');
+                } catch (err) { Toast.error('Error', err.message); }
+            }
+
+            window.showOrderDetail = async function(orderId) {
+                try {
+                    const res = await API.orders.getById(orderId);
+                    const o = res.data;
+
+                    const statusSteps = ['pending', 'confirmed', 'preparing', 'shipped', 'delivered'];
+                    const currentIdx = statusSteps.indexOf(o.status);
+
+                    document.getElementById('order-modal-title').textContent = `Order #${o.order_id}`;
+                    document.getElementById('order-modal-body').innerHTML = `
+                        <div class="flex justify-between items-center" style="margin-bottom: var(--sp-6);">
+                            <span class="badge badge-${Utils.getStatusColor(o.status)}" style="font-size: 0.8rem; padding: 6px 12px;">${o.status.toUpperCase()}</span>
+                            <span class="body-sm text-dim">${Utils.formatDate(o.order_date)}</span>
+                        </div>
+
+                        <div style="margin-bottom: var(--sp-6);">
+                            <div class="label-sm text-dim" style="margin-bottom: var(--sp-3);">Order Timeline</div>
+                            <div class="order-timeline">
+                                ${statusSteps.map((s, i) => `
+                                    <div class="timeline-step ${i < currentIdx ? 'completed' : i === currentIdx ? 'active' : ''}">
+                                        <div class="body-sm ${i <= currentIdx ? '' : 'text-dim'}">${s.charAt(0).toUpperCase() + s.slice(1)}</div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+
+                        <div style="margin-bottom: var(--sp-6);">
+                            <div class="label-sm text-dim" style="margin-bottom: var(--sp-3);">Items</div>
+                            ${o.items.map(item => `
+                                <div class="flex justify-between items-center" style="padding: var(--sp-2) 0; border-bottom: 1px solid rgba(232,115,42,0.04);">
+                                    <div>
+                                        <span class="body-md">${item.product_name}</span>
+                                        <span class="body-sm text-dim"> × ${item.quantity}</span>
+                                        <div class="body-sm text-dim">${item.vendor_name}</div>
+                                    </div>
+                                    <span class="price">${Utils.formatPrice(item.subtotal)}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+
+                        <div class="flex justify-between heading-md" style="padding-top: var(--sp-4); border-top: 1px solid var(--border-subtle);">
+                            <span>Total</span>
+                            <span class="price price-lg">${Utils.formatPrice(o.total_amount)}</span>
+                        </div>
+
+                        <div style="margin-top: var(--sp-6); padding: var(--sp-4); background: var(--bg-input); border-radius: var(--radius-md);">
+                            <div class="body-sm text-dim">Delivery to</div>
+                            <div class="body-md">${o.customer_name}</div>
+                            <div class="body-sm text-secondary">${o.address_label}: ${o.address_details}, ${o.city || ''} ${o.pincode || ''}</div>
+                        </div>
+                    `;
+
+                    orderModal.classList.remove('hidden');
+                } catch (err) { Toast.error('Error', err.message); }
+            };
+
+            document.getElementById('status-filter').addEventListener('change', loadOrders);
+            loadOrders();
+        });
+    </script>
+</body>
+</html>

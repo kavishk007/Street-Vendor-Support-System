@@ -1,0 +1,23 @@
+{
+  "name": "street-vendor-support-system",
+  "version": "1.0.0",
+  "description": "Full-stack Street Vendor Support System with MySQL backend and premium UI",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js",
+    "dev": "nodemon server/server.js",
+    "db:init": "mysql -u root -p < database/schema.sql && mysql -u root -p < database/seed.sql && mysql -u root -p < database/procedures.sql"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-validator": "^7.2.1",
+    "jsonwebtoken": "^9.0.3",
+    "mysql2": "^3.12.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.9"
+  }
+}

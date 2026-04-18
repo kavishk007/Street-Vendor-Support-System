@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="GaliKart Admin Panel — Manage vendors, products, orders, customers, and inventory.">
+    <title>Admin Panel — GaliKart</title>
+    <link rel="stylesheet" href="/css/design-system.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/layouts.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>◆</text></svg>">
+</head>
+<script src="/js/auth-guard.js" data-require="any"></script>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="navbar-inner">
+            <a href="/" class="navbar-brand"><span class="brand-icon">◆</span><span>GaliKart</span></a>
+            <button class="mobile-menu-btn" id="mobile-menu-toggle" aria-label="Toggle menu">☰</button>
+            <ul class="nav-links" id="nav-links"></ul>
+            <div class="nav-actions" id="nav-actions"></div>
+        </div>
+    </nav>
+
+    <main class="page-content">
+        <div class="dashboard-layout">
+            <!-- Sidebar -->
+            <aside class="dashboard-sidebar">
+                <div style="padding: 0 var(--sp-5); margin-bottom: var(--sp-6);">
+                    <div class="label-sm text-dim">Admin Panel</div>
+                </div>
+                <ul class="sidebar-nav" id="sidebar-nav">
+                    <li><a href="#" class="active" data-tab="vendors" id="nav-vendors">🏪 Vendors</a></li>
+                    <li><a href="#" data-tab="products" id="nav-products">📦 Products</a></li>
+                    <li><a href="#" data-tab="vendor-products" id="nav-vp">🔗 Vendor-Products</a></li>
+                    <li><a href="#" data-tab="customers" id="nav-customers">👥 Customers</a></li>
+                    <li><a href="#" data-tab="orders" id="nav-orders">📋 Orders</a></li>
+                    <li><a href="#" data-tab="inventory" id="nav-inventory">📊 Inventory</a></li>
+                </ul>
+            </aside>
+
+            <!-- Main Content -->
+            <div class="dashboard-main">
+                <!-- Stats Row -->
+                <div class="stats-grid" id="stats-grid">
+                    <div class="glass-card stat-card"><div class="stat-icon">🏪</div><div class="stat-value" id="s-vendors">-</div><div class="stat-label">Vendors</div></div>
+                    <div class="glass-card stat-card"><div class="stat-icon">📦</div><div class="stat-value" id="s-products">-</div><div class="stat-label">Products</div></div>
+                    <div class="glass-card stat-card"><div class="stat-icon">📋</div><div class="stat-value" id="s-orders">-</div><div class="stat-label">Total Orders</div></div>
+                    <div class="glass-card stat-card"><div class="stat-icon">💰</div><div class="stat-value" id="s-revenue">-</div><div class="stat-label">Revenue</div></div>
+                </div>
+
+                <!-- Tab Content -->
+                <div class="card" style="border: 1px solid var(--border-subtle); border-radius: var(--radius-lg);">
+                    <div style="padding: var(--sp-5) var(--sp-6); border-bottom: 1px solid var(--border-subtle);">
+                        <div class="flex justify-between items-center">
+                            <h2 class="heading-md" id="tab-title">Vendors</h2>
+                            <button class="btn btn-primary btn-sm" id="add-new-btn">+ Add New</button>
+                        </div>
+                    </div>
+                    <div style="padding: var(--sp-4) var(--sp-6); overflow-x: auto;">
+                        <table class="data-table" id="data-table">
+                            <thead id="table-head"></thead>
+                            <tbody id="table-body"></tbody>
+                        </table>
+                        <div class="empty-state" id="table-empty" style="display:none;">
+                            <div class="empty-icon">📭</div>
+                            <div class="empty-title">No records found</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Universal Modal -->
+    <div class="modal-overlay hidden" id="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="modal-title">Add New</h3>
+                <button class="btn btn-icon btn-tertiary" id="modal-close" aria-label="Close modal">✕</button>
+            </div>
+            <div class="modal-body" id="modal-body"></div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="modal-cancel">Cancel</button>
+                <button class="btn btn-primary" id="modal-save">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/api.js"></script>
+    <script src="/js/nav-builder.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            let currentTab = 'vendors';
+            let editingId = null;
+
+            // Mobile menu
+            document.getElementById('mobile-menu-toggle').addEventListener('click', () => {
+                document.getElementById('nav-links').classList.toggle('open');
+            });
+
+            // Sidebar navigation
+            document.querySelectorAll('[data-tab]').forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    document.querySelectorAll('[data-tab]').forEach(l => l.classList.remove('active'));
+                    link.classList.add('active');
+                    currentTab = link.dataset.tab;
+                    document.getElementById('tab-title').textContent = link.textContent.trim();
+                    editingId = null;
+                    loadTab();
+                });
+            });
+
+            // Modal
+            const modalOverlay = document.getElementById('modal-overlay');
+            const modalClose = document.getElementById('modal-close');
+            const modalCancel = document.getElementById('modal-cancel');
+
+            function openModal(title) {
+                document.getElementById('modal-title').textContent = title;
+                modalOverlay.classList.remove('hidden');
+            }
+
+            function closeModal() {
+                modalOverlay.classList.add('hidden');
+                editingId = null;
+            }
+
+            modalClose.addEventListener('click', closeModal);
+            modalCancel.addEventListener('click', closeModal);
+            modalOverlay.addEventListener('click', (e) => { if (e.target === modalOverlay) closeModal(); });
+
+            // Load dashboard stats
+            async function loadStats() {
+                try {
+                    const res = await API.inventory.getDashboardStats();
+                    const s = res.data;
+                    Utils.animateCounter(document.getElementById('s-vendors'), s.vendors);
+                    Utils.animateCounter(document.getElementById('s-products'), s.products);
+                    Utils.animateCounter(document.getElementById('s-orders'), s.total_orders);
+                    document.getElementById('s-revenue').textContent = Utils.formatPrice(s.total_revenue);
+                } catch (e) { console.error(e); }
+            }
+
+            // Tab configurations
+            const tabConfig = {
+                vendors: {
+                    columns: ['ID', 'Name', 'Contacts', 'Actions'],
+                    fetch: () => API.vendors.getAll(),
+                    renderRow: (v) => `
+                        <td>${v.vendor_id}</td>
+                        <td><strong>${v.vendor_name}</strong></td>
+                        <td>${(v.contacts || []).join(', ') || '—'}</td>
+                        <td>
+                            <div class="flex gap-2">
+                                <button class="btn btn-secondary btn-sm edit-btn" data-id="${v.vendor_id}">Edit</button>
+                                <button class="btn btn-danger btn-sm del-btn" data-id="${v.vendor_id}">Delete</button>
+                            </div>
+                        </td>`,
+                    form: (data) => `
+                        <div class="input-group"><label>Vendor Name</label><input class="input-field" id="f-name" value="${data?.vendor_name || ''}" placeholder="e.g. Sharma Ji Ka Dhaba"></div>
+                        <div class="input-group" style="margin-top:var(--sp-4)"><label>Contact Numbers (comma-separated)</label><input class="input-field" id="f-contacts" value="${(data?.contacts || []).join(', ')}" placeholder="e.g. 9876543210, 9876543211"></div>`,
+                    getData: () => ({
+                        vendor_name: document.getElementById('f-name').value,
+                        contacts: document.getElementById('f-contacts').value.split(',').map(c => c.trim()).filter(Boolean)
+                    }),
+                    create: (d) => API.vendors.create(d),
+                    update: (id, d) => API.vendors.update(id, d),
+                    delete: (id) => API.vendors.delete(id),
+                    getById: (id) => API.vendors.getById(id)
+                },
+                products: {
+                    columns: ['ID', 'Name', 'Category', 'Description', 'Actions'],
+                    fetch: () => API.products.getAll(),
+                    renderRow: (p) => `
+                        <td>${p.product_id}</td>
+                        <td><strong>${p.product_name}</strong></td>
+                        <td><span class="badge badge-saffron">${p.category || '—'}</span></td>
+                        <td class="body-sm text-dim" style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${p.description || '—'}</td>
+                        <td><div class="flex gap-2">
+                            <button class="btn btn-secondary btn-sm edit-btn" data-id="${p.product_id}">Edit</button>
+                            <button class="btn btn-danger btn-sm del-btn" data-id="${p.product_id}">Delete</button>
+                        </div></td>`,
+                    form: (data) => `
+                        <div class="input-group"><label>Product Name</label><input class="input-field" id="f-name" value="${data?.product_name || ''}"></div>
+                        <div class="input-group" style="margin-top:var(--sp-4)"><label>Category</label><input class="input-field" id="f-category" value="${data?.category || ''}" placeholder="e.g. North Indian"></div>
+                        <div class="input-group" style="margin-top:var(--sp-4)"><label>Description</label><textarea class="input-field" id="f-desc" rows="3">${data?.description || ''}</textarea></div>`,
+                    getData: () => ({
+                        product_name: document.getElementById('f-name').value,
+                        category: document.getElementById('f-category').value,
+                        description: document.getElementById('f-desc').value
+                    }),
+                    create: (d) => API.products.create(d),
+                    update: (id, d) => API.products.update(id, d),
+                    delete: (id) => API.products.delete(id),
+                    getById: (id) => API.products.getById(id)
+                },
+                'vendor-products': {
+                    columns: ['VP ID', 'Product', 'Vendor', 'Price', 'Status', 'Stock', 'Actions'],
+                    fetch: () => API.vendorProducts.getAll(),
+                    renderRow: (vp) => `
+                        <td>${vp.vendor_product_id}</td>
+                        <td>${vp.product_name}</td>
+                        <td>${vp.vendor_name}</td>
+                        <td class="price">${Utils.formatPrice(vp.price)}</td>
+                        <td><span class="badge badge-${vp.availability_status === 'available' ? 'mint' : 'chili'}">${vp.availability_status}</span></td>
+                        <td>${vp.stock_quantity}</td>
+                        <td><div class="flex gap-2">
+                            <button class="btn btn-secondary btn-sm edit-btn" data-id="${vp.vendor_product_id}">Edit</button>
+                            <button class="btn btn-danger btn-sm del-btn" data-id="${vp.vendor_product_id}">Delete</button>
+                        </div></td>`,
+                    form: (data) => data ? `
+                        <div class="input-group"><label>Price (₹)</label><input class="input-field" id="f-price" type="number" step="0.01" value="${data?.price || ''}"></div>
+                        <div class="input-group" style="margin-top:var(--sp-4)"><label>Status</label><select class="input-field select-field" id="f-status">
+                            <option value="available" ${data?.availability_status === 'available' ? 'selected' : ''}>Available</option>
+                            <option value="unavailable" ${data?.availability_status === 'unavailable' ? 'selected' : ''}>Unavailable</option>
+                        </select></div>` : `
+                        <div class="input-group"><label>Vendor ID</label><input class="input-field" id="f-vendor-id" type="number"></div>
+                        <div class="input-group" style="margin-top:var(--sp-4)"><label>Product ID</label><input class="input-field" id="f-product-id" type="number"></div>
+                        <div class="input-group" style="margin-top:var(--sp-4)"><label>Price (₹)</label><input class="input-field" id="f-price" type="number" step="0.01"></div>
+                        <div class="input-group" style="margin-top:var(--sp-4)"><label>Initial Stock</label><input class="input-field" id="f-stock" type="number" value="0"></div>`,
+                    getData: () => editingId ? {
+                        price: parseFloat(document.getElementById('f-price').value),
+                        availability_status: document.getElementById('f-status').value
+                    } : {
+                        vendor_id: parseInt(document.getElementById('f-vendor-id').value),
+                        product_id: parseInt(document.getElementById('f-product-id').value),
+                        price: parseFloat(document.getElementById('f-price').value),
+                        stock_quantity: parseInt(document.getElementById('f-stock').value) || 0
+                    },
+                    create: (d) => API.vendorProducts.create(d),
+                    update: (id, d) => API.vendorProducts.update(id, d),
+                    delete: (id) => API.vendorProducts.delete(id),
+                    getById: (id) => API.vendorProducts.getById(id)
+                },
+                customers: {
+                    columns: ['ID', 'User ID', 'Name', 'Email', 'Phone', 'Addresses', 'Actions'],
+                    fetch: () => API.customers.getAll(),
+                    renderRow: (c) => `
+                        <td>${c.customer_id}</td>
+                        <td><code>${c.user_id}</code></td>
+                        <td><strong>${c.full_name || '—'}</strong></td>
+                        <td>${c.email || '—'}</td>
+                        <td>${c.phone || '—'}</td>
+                        <td><span class="badge badge-turmeric">${c.address_count}</span></td>
+                        <td><div class="flex gap-2">
+                            <button class="btn btn-secondary btn-sm edit-btn" data-id="${c.customer_id}">Edit</button>
+                            <button class="btn btn-danger btn-sm del-btn" data-id="${c.customer_id}">Delete</button>
+                        </div></td>`,
+                    form: (data) => `
+                        <div class="input-group"><label>User ID</label><input class="input-field" id="f-userid" value="${data?.user_id || ''}" ${data ? 'disabled' : ''}></div>
+                        <div class="input-group" style="margin-top:var(--sp-4)"><label>Full Name</label><input class="input-field" id="f-name" value="${data?.full_name || ''}"></div>
+                        <div class="input-group" style="margin-top:var(--sp-4)"><label>Email</label><input class="input-field" id="f-email" type="email" value="${data?.email || ''}"></div>
+                        <div class="input-group" style="margin-top:var(--sp-4)"><label>Phone</label><input class="input-field" id="f-phone" value="${data?.phone || ''}"></div>`,
+                    getData: () => ({
+                        user_id: document.getElementById('f-userid')?.value,
+                        full_name: document.getElementById('f-name').value,
+                        email: document.getElementById('f-email').value,
+                        phone: document.getElementById('f-phone').value
+                    }),
+                    create: (d) => API.customers.create(d),
+                    update: (id, d) => API.customers.update(id, d),
+                    delete: (id) => API.customers.delete(id),
+                    getById: (id) => API.customers.getById(id)
+                },
+                orders: {
+                    columns: ['ID', 'Date', 'Customer', 'Status', 'Items', 'Total', 'Actions'],
+                    fetch: () => API.orders.getAll(),
+                    renderRow: (o) => `
+                        <td>${o.order_id}</td>
+                        <td class="body-sm">${Utils.formatDate(o.order_date)}</td>
+                        <td>${o.customer_name || o.user_id}</td>
+                        <td><span class="badge badge-${Utils.getStatusColor(o.status)}">${o.status}</span></td>
+                        <td>${o.item_count}</td>
+                        <td class="price">${Utils.formatPrice(o.total_amount)}</td>
+                        <td>
+                            <select class="input-field select-field status-select" data-id="${o.order_id}" style="padding:4px 8px;font-size:0.8rem;width:130px;">
+                                ${['pending','confirmed','preparing','shipped','delivered','cancelled'].map(s =>
+                                    `<option value="${s}" ${o.status === s ? 'selected' : ''}>${s}</option>`
+                                ).join('')}
+                            </select>
+                        </td>`,
+                    form: null,
+                    create: null,
+                    update: null,
+                    delete: null
+                },
+                inventory: {
+                    columns: ['Product', 'Vendor', 'Price', 'Stock', 'Status', 'Update Stock'],
+                    fetch: () => API.inventory.getAll(),
+                    renderRow: (inv) => `
+                        <td>${inv.product_name}</td>
+                        <td>${inv.vendor_name}</td>
+                        <td class="price">${Utils.formatPrice(inv.price)}</td>
+                        <td><strong class="${inv.stock_quantity <= 10 ? 'text-chili' : ''}">${inv.stock_quantity}</strong></td>
+                        <td><span class="badge badge-${inv.availability_status === 'available' ? 'mint' : 'chili'}">${inv.availability_status}</span></td>
+                        <td>
+                            <div class="flex gap-2 items-center">
+                                <input type="number" class="input-field stock-input" data-vp="${inv.vendor_product_id}" value="${inv.stock_quantity}" min="0" style="width:80px;padding:4px 8px;font-size:0.85rem;">
+                                <button class="btn btn-primary btn-sm update-stock-btn" data-vp="${inv.vendor_product_id}">Update</button>
+                            </div>
+                        </td>`,
+                    form: null,
+                    create: null,
+                    update: null,
+                    delete: null
+                }
+            };
+
+            async function loadTab() {
+                const config = tabConfig[currentTab];
+                if (!config) return;
+
+                // Show/hide Add button
+                document.getElementById('add-new-btn').style.display = config.create ? 'inline-flex' : 'none';
+
+                // Set table headers
+                document.getElementById('table-head').innerHTML = `<tr>${config.columns.map(c => `<th>${c}</th>`).join('')}</tr>`;
+
+                try {
+                    const res = await config.fetch();
+                    const items = res.data;
+                    const tbody = document.getElementById('table-body');
+                    const empty = document.getElementById('table-empty');
+
+                    if (items.length === 0) {
+                        tbody.innerHTML = '';
+                        empty.style.display = 'block';
+                        return;
+                    }
+
+                    empty.style.display = 'none';
+                    tbody.innerHTML = items.map(item => `<tr>${config.renderRow(item)}</tr>`).join('');
+
+                    // Edit buttons
+                    tbody.querySelectorAll('.edit-btn').forEach(btn => {
+                        btn.addEventListener('click', async () => {
+                            editingId = parseInt(btn.dataset.id);
+                            try {
+                                const detailRes = await config.getById(editingId);
+                                document.getElementById('modal-body').innerHTML = config.form(detailRes.data);
+                                openModal(`Edit ${currentTab.replace('-', ' ')}`);
+                            } catch (e) { Toast.error('Error', e.message); }
+                        });
+                    });
+
+                    // Delete buttons
+                    tbody.querySelectorAll('.del-btn').forEach(btn => {
+                        btn.addEventListener('click', async () => {
+                            if (confirm('Are you sure you want to delete this record?')) {
+                                try {
+                                    await config.delete(parseInt(btn.dataset.id));
+                                    Toast.success('Deleted', 'Record removed successfully');
+                                    loadTab();
+                                    loadStats();
+                                } catch (e) { Toast.error('Error', e.message); }
+                            }
+                        });
+                    });
+
+                    // Order status selects
+                    tbody.querySelectorAll('.status-select').forEach(sel => {
+                        sel.addEventListener('change', async () => {
+                            try {
+                                await API.orders.updateStatus(parseInt(sel.dataset.id), sel.value);
+                                Toast.success('Updated', `Order status → ${sel.value}`);
+                                loadTab();
+                            } catch (e) { Toast.error('Error', e.message); sel.value = sel.dataset.old; }
+                        });
+                    });
+
+                    // Inventory stock update
+                    tbody.querySelectorAll('.update-stock-btn').forEach(btn => {
+                        btn.addEventListener('click', async () => {
+                            const input = tbody.querySelector(`.stock-input[data-vp="${btn.dataset.vp}"]`);
+                            try {
+                                await API.inventory.updateStock(parseInt(btn.dataset.vp), parseInt(input.value));
+                                Toast.success('Stock Updated', `New stock: ${input.value}`);
+                                loadTab();
+                            } catch (e) { Toast.error('Error', e.message); }
+                        });
+                    });
+
+                } catch (err) {
+                    Toast.error('Load Failed', err.message);
+                }
+            }
+
+            // Add New button
+            document.getElementById('add-new-btn').addEventListener('click', () => {
+                const config = tabConfig[currentTab];
+                if (!config || !config.form) return;
+                editingId = null;
+                document.getElementById('modal-body').innerHTML = config.form(null);
+                openModal(`Add New ${currentTab.replace('-', ' ')}`);
+            });
+
+            // Save button
+            document.getElementById('modal-save').addEventListener('click', async () => {
+                const config = tabConfig[currentTab];
+                if (!config) return;
+
+                const data = config.getData();
+                try {
+                    if (editingId) {
+                        await config.update(editingId, data);
+                        Toast.success('Updated', 'Record updated successfully');
+                    } else {
+                        await config.create(data);
+                        Toast.success('Created', 'New record added');
+                    }
+                    closeModal();
+                    loadTab();
+                    loadStats();
+                } catch (err) {
+                    Toast.error('Error', err.message);
+                }
+            });
+
+            // Initial load
+            loadStats();
+            loadTab();
+        });
+    </script>
+</body>
+</html>

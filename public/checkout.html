@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Checkout — GaliKart</title>
+    <meta name="description" content="Complete your GaliKart order with multiple payment options">
+    <link rel="stylesheet" href="/css/design-system.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/layouts.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>◆</text></svg>">
+    <style>
+        .checkout-layout { display: grid; grid-template-columns: 1fr 400px; gap: var(--sp-8); max-width: 1100px; margin: 0 auto; padding: var(--sp-8); min-height: 70vh; }
+        .checkout-section { background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-xl); padding: var(--sp-6); margin-bottom: var(--sp-6); }
+        .checkout-section h2 { font-family: var(--font-display); font-size: 1.125rem; font-weight: 700; margin-bottom: var(--sp-5); display: flex; align-items: center; gap: var(--sp-3); }
+        .checkout-section h2 .step-num { width: 28px; height: 28px; border-radius: 50%; background: var(--gradient-accent); display: flex; align-items: center; justify-content: center; font-size: 0.75rem; color: #fff; }
+        .address-card { padding: var(--sp-4); border: 2px solid var(--border-subtle); border-radius: var(--radius-lg); cursor: pointer; transition: all var(--dur-fast) var(--ease-smooth); margin-bottom: var(--sp-3); }
+        .address-card:hover { border-color: var(--accent-primary); }
+        .address-card.selected { border-color: var(--accent-primary); background: rgba(99,102,241,0.05); }
+        .address-card .label { font-size: 0.6875rem; text-transform: uppercase; font-weight: 700; color: var(--accent-primary); letter-spacing: 0.05em; margin-bottom: 4px; }
+        .new-addr-form { display: none; flex-direction: column; gap: var(--sp-3); margin-top: var(--sp-4); padding-top: var(--sp-4); border-top: 1px solid var(--border-subtle); }
+        .new-addr-form.show { display: flex; }
+        .new-addr-form input { width: 100%; padding: 10px 14px; border-radius: var(--radius-md); border: 1px solid var(--border-subtle); background: var(--bg-elevated); color: var(--text-primary); font-size: 0.9375rem; }
+        .new-addr-form input:focus { outline: none; border-color: var(--accent-primary); }
+        .payment-option { display: flex; align-items: center; gap: var(--sp-4); padding: var(--sp-4); border: 2px solid var(--border-subtle); border-radius: var(--radius-lg); cursor: pointer; margin-bottom: var(--sp-3); transition: all var(--dur-fast) var(--ease-smooth); }
+        .payment-option:hover { border-color: var(--accent-primary); }
+        .payment-option.selected { border-color: var(--accent-primary); background: rgba(99,102,241,0.05); }
+        .payment-option .pm-icon { font-size: 1.5rem; width: 40px; text-align: center; }
+        .payment-option .pm-name { font-weight: 600; font-size: 0.9375rem; }
+        .payment-option .pm-desc { font-size: 0.75rem; color: var(--text-dim); }
+        .payment-input { display: none; margin-top: var(--sp-3); padding: var(--sp-4); background: var(--bg-elevated); border-radius: var(--radius-md); }
+        .payment-input.show { display: block; }
+        .payment-input input { width: 100%; padding: 10px 14px; border-radius: var(--radius-md); border: 1px solid var(--border-subtle); background: var(--bg-surface); color: var(--text-primary); font-size: 0.9375rem; margin-bottom: var(--sp-3); }
+        .payment-input input:focus { outline: none; border-color: var(--accent-primary); }
+        .summary-card { position: sticky; top: 80px; }
+        .summary-item { display: flex; justify-content: space-between; padding: var(--sp-2) 0; font-size: 0.875rem; }
+        .summary-total { display: flex; justify-content: space-between; padding: var(--sp-4) 0; border-top: 2px solid var(--border-subtle); margin-top: var(--sp-3); font-weight: 700; font-size: 1.25rem; }
+        .btn-pay { width: 100%; padding: 16px; font-size: 1.0625rem; font-weight: 700; margin-top: var(--sp-4); }
+        .pay-processing { display: none; text-align: center; padding: var(--sp-8); }
+        .pay-processing .spinner { width: 48px; height: 48px; border: 3px solid var(--border-subtle); border-top-color: var(--accent-primary); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto var(--sp-4); }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .pay-success { display: none; text-align: center; padding: var(--sp-8); }
+        .pay-success .check { width: 64px; height: 64px; border-radius: 50%; background: var(--accent-success); display: flex; align-items: center; justify-content: center; font-size: 2rem; color: #fff; margin: 0 auto var(--sp-4); }
+        @media (max-width: 768px) { .checkout-layout { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<script src="/js/auth-guard.js" data-require="any"></script>
+<body>
+    <nav class="navbar" id="main-navbar">
+        <div class="container flex justify-between items-center">
+            <a href="/" class="navbar-brand"><span class="brand-icon">◆</span><span>GaliKart</span></a>
+            <div class="nav-links" id="nav-links"></div>
+            <div class="nav-actions" id="nav-actions">
+                <button class="btn btn-icon btn-tertiary" id="mobile-menu-toggle" aria-label="Menu">☰</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="page-content">
+        <div class="checkout-layout" id="checkout-main">
+            <!-- Left: Forms -->
+            <div>
+                <!-- Address -->
+                <div class="checkout-section">
+                    <h2><span class="step-num">1</span> Delivery Address</h2>
+                    <div id="address-list"></div>
+                    <button class="btn btn-secondary btn-sm" id="toggle-new-addr" style="margin-top:var(--sp-3);">+ Add New Address</button>
+                    <div class="new-addr-form" id="new-addr-form">
+                        <input type="text" id="addr-detail" placeholder="House/Flat No., Street, Area..." required>
+                        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:var(--sp-3);">
+                            <input type="text" id="addr-city" placeholder="City">
+                            <input type="text" id="addr-state" placeholder="State">
+                            <input type="text" id="addr-pincode" placeholder="Pincode">
+                        </div>
+                        <button class="btn btn-primary btn-sm" id="save-addr-btn">Save Address</button>
+                    </div>
+                </div>
+
+                <!-- Payment -->
+                <div class="checkout-section">
+                    <h2><span class="step-num">2</span> Payment Method</h2>
+                    <div id="payment-methods">
+                        <div class="payment-option" data-method="upi" onclick="selectPayment(this)">
+                            <div class="pm-icon">📲</div>
+                            <div><div class="pm-name">UPI</div><div class="pm-desc">Google Pay, PhonePe, Paytm, etc.</div></div>
+                        </div>
+                        <div class="payment-input" id="input-upi">
+                            <input type="text" placeholder="Enter UPI ID (e.g. name@upi)" id="upi-id">
+                        </div>
+
+                        <div class="payment-option" data-method="card" onclick="selectPayment(this)">
+                            <div class="pm-icon">💳</div>
+                            <div><div class="pm-name">Credit / Debit Card</div><div class="pm-desc">Visa, Mastercard, RuPay</div></div>
+                        </div>
+                        <div class="payment-input" id="input-card">
+                            <input type="text" placeholder="Card Number" id="card-number" maxlength="19">
+                            <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-3);">
+                                <input type="text" placeholder="MM/YY" id="card-expiry" maxlength="5">
+                                <input type="text" placeholder="CVV" id="card-cvv" maxlength="3">
+                            </div>
+                        </div>
+
+                        <div class="payment-option" data-method="netbanking" onclick="selectPayment(this)">
+                            <div class="pm-icon">🏦</div>
+                            <div><div class="pm-name">Net Banking</div><div class="pm-desc">All major banks supported</div></div>
+                        </div>
+
+                        <div class="payment-option" data-method="wallet" onclick="selectPayment(this)">
+                            <div class="pm-icon">👛</div>
+                            <div><div class="pm-name">Digital Wallet</div><div class="pm-desc">Paytm, MobiKwik, Amazon Pay</div></div>
+                        </div>
+
+                        <div class="payment-option selected" data-method="cod" onclick="selectPayment(this)">
+                            <div class="pm-icon">💵</div>
+                            <div><div class="pm-name">Cash on Delivery</div><div class="pm-desc">Pay when you receive</div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: Summary -->
+            <div>
+                <div class="checkout-section summary-card">
+                    <h2>Order Summary</h2>
+                    <div id="summary-items"></div>
+                    <div class="summary-total">
+                        <span>Total</span>
+                        <span id="summary-total">₹0.00</span>
+                    </div>
+                    <button class="btn btn-primary btn-pay" id="place-order-btn">Place Order & Pay</button>
+                    <p style="font-size:0.75rem;color:var(--text-dim);text-align:center;margin-top:var(--sp-3);">
+                        🔒 Secure checkout • 100% payment protection
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Processing -->
+        <div class="pay-processing" id="pay-processing">
+            <div class="spinner"></div>
+            <h2 style="font-family:var(--font-display);font-size:1.5rem;margin-bottom:var(--sp-2);">Processing Payment</h2>
+            <p style="color:var(--text-dim);">Please wait, do not close this page...</p>
+        </div>
+
+        <!-- Success -->
+        <div class="pay-success" id="pay-success">
+            <div class="check">✓</div>
+            <h2 style="font-family:var(--font-display);font-size:1.75rem;margin-bottom:var(--sp-2);">Payment Successful!</h2>
+            <p style="color:var(--text-dim);margin-bottom:var(--sp-2);" id="success-txn"></p>
+            <p style="color:var(--text-dim);margin-bottom:var(--sp-6);" id="success-amount"></p>
+            <div style="display:flex;gap:var(--sp-4);justify-content:center;">
+                <a href="/my-orders" class="btn btn-primary">View My Orders</a>
+                <a href="/catalog" class="btn btn-secondary">Continue Shopping</a>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/api.js"></script>
+    <script src="/js/nav-builder.js"></script>
+    <script>
+        let selectedAddressId = null;
+        let selectedPayment = 'cod';
+        const user = Auth.getUser();
+
+        // ── Auth gate ──
+        if (!Auth.isLoggedIn()) {
+            window.location.href = '/login';
+        }
+
+        // ── Load cart items into summary ──
+        const items = Cart.getItems();
+        if (items.length === 0) {
+            window.location.href = '/cart';
+        }
+
+        const summaryEl = document.getElementById('summary-items');
+        summaryEl.innerHTML = items.map(item => `
+            <div class="summary-item">
+                <span>${item.quantity}× ${item.product_name}</span>
+                <span style="font-weight:600;">${Utils.formatPrice(item.price * item.quantity)}</span>
+            </div>
+        `).join('');
+        document.getElementById('summary-total').textContent = Utils.formatPrice(Cart.getTotal());
+
+        // ── Load addresses ──
+        async function loadAddresses() {
+            try {
+                const profileRes = await API.auth.getProfile();
+                const addrs = profileRes.data.addresses || [];
+                const container = document.getElementById('address-list');
+
+                if (addrs.length === 0) {
+                    container.innerHTML = '<p style="color:var(--text-dim);font-size:0.875rem;">No saved addresses. Add one below.</p>';
+                    document.getElementById('new-addr-form').classList.add('show');
+                    return;
+                }
+
+                container.innerHTML = addrs.map((a, i) => `
+                    <div class="address-card ${i === 0 ? 'selected' : ''}" data-id="${a.address_id}" onclick="selectAddress(this, ${a.address_id})">
+                        <div class="label">${a.address_label}</div>
+                        <div style="font-size:0.875rem;">${a.address_details}</div>
+                        <div style="font-size:0.8125rem;color:var(--text-dim);">${a.city || ''} ${a.state || ''} ${a.pincode || ''}</div>
+                    </div>
+                `).join('');
+
+                selectedAddressId = addrs[0].address_id;
+            } catch (err) {
+                console.error(err);
+            }
+        }
+        loadAddresses();
+
+        window.selectAddress = function(el, id) {
+            document.querySelectorAll('.address-card').forEach(c => c.classList.remove('selected'));
+            el.classList.add('selected');
+            selectedAddressId = id;
+        };
+
+        document.getElementById('toggle-new-addr').addEventListener('click', () => {
+            document.getElementById('new-addr-form').classList.toggle('show');
+        });
+
+        document.getElementById('save-addr-btn').addEventListener('click', async () => {
+            const detail = document.getElementById('addr-detail').value.trim();
+            if (!detail) return Toast.error('Error', 'Address details required');
+
+            try {
+                const profileRes = await API.auth.getProfile();
+                const customerId = profileRes.data.customer_id;
+                await API.customers.addAddress(customerId, {
+                    address_label: 'Home',
+                    address_details: detail,
+                    city: document.getElementById('addr-city').value.trim(),
+                    state: document.getElementById('addr-state').value.trim(),
+                    pincode: document.getElementById('addr-pincode').value.trim()
+                });
+                Toast.success('Address saved!');
+                document.getElementById('new-addr-form').classList.remove('show');
+                loadAddresses();
+            } catch (err) {
+                Toast.error('Error', err.message);
+            }
+        });
+
+        // ── Payment selection ──
+        window.selectPayment = function(el) {
+            document.querySelectorAll('.payment-option').forEach(o => o.classList.remove('selected'));
+            document.querySelectorAll('.payment-input').forEach(i => i.classList.remove('show'));
+            el.classList.add('selected');
+            selectedPayment = el.dataset.method;
+            const inputEl = document.getElementById('input-' + selectedPayment);
+            if (inputEl) inputEl.classList.add('show');
+        };
+
+        // ── Place Order ──
+        document.getElementById('place-order-btn').addEventListener('click', async () => {
+            if (!selectedAddressId) {
+                Toast.error('Error', 'Please select or add a delivery address');
+                return;
+            }
+
+            const mainEl = document.getElementById('checkout-main');
+            const procEl = document.getElementById('pay-processing');
+            const successEl = document.getElementById('pay-success');
+
+            mainEl.style.display = 'none';
+            procEl.style.display = 'block';
+
+            try {
+                // 1. Create order
+                const orderData = {
+                    customer_id: user.customer_id,
+                    address_id: selectedAddressId,
+                    items: items.map(i => ({
+                        vendor_product_id: i.vendor_product_id,
+                        quantity: i.quantity
+                    }))
+                };
+
+                const orderRes = await API.orders.create(orderData);
+                const orderId = orderRes.data.order_id || orderRes.data.orderId;
+
+                // 2. Process payment
+                const payRes = await API.payments.create({
+                    order_id: orderId,
+                    customer_id: user.customer_id,
+                    amount: Cart.getTotal(),
+                    payment_method: selectedPayment
+                });
+
+                // 3. Show success
+                procEl.style.display = 'none';
+                successEl.style.display = 'block';
+                document.getElementById('success-txn').textContent = `Transaction: ${payRes.data.transaction_ref}`;
+                document.getElementById('success-amount').textContent = `Amount: ${Utils.formatPrice(payRes.data.amount)} via ${Utils.getPaymentMethodLabel(payRes.data.method)}`;
+
+                Cart.clear();
+                Toast.success('Order placed!', 'Your order has been confirmed');
+
+            } catch (err) {
+                procEl.style.display = 'none';
+                mainEl.style.display = 'grid';
+                Toast.error('Payment Failed', err.message);
+            }
+        });
+    </script>
+</body>
+</html>

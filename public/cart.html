@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cart — GaliKart</title>
+    <link rel="stylesheet" href="/css/design-system.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/layouts.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>◆</text></svg>">
+</head>
+<script src="/js/auth-guard.js" data-require="any"></script>
+<body>
+    <nav class="navbar">
+        <div class="navbar-inner">
+            <a href="/" class="navbar-brand"><span class="brand-icon">◆</span><span>GaliKart</span></a>
+            <button class="mobile-menu-btn" id="mobile-menu-toggle" aria-label="Toggle menu">☰</button>
+            <ul class="nav-links" id="nav-links"></ul>
+            <div class="nav-actions" id="nav-actions"></div>
+        </div>
+    </nav>
+
+    <main class="page-content">
+        <div class="container" style="padding-top: var(--sp-8); max-width: 900px;">
+            <h1 class="display-lg" style="margin-bottom: var(--sp-8);">Your Cart</h1>
+
+            <div id="cart-content">
+                <!-- Cart items -->
+                <div id="cart-items-list" class="flex flex-col gap-4" style="margin-bottom: var(--sp-8);"></div>
+
+                <!-- Order Summary -->
+                <div class="card" style="padding: var(--sp-6); margin-bottom: var(--sp-6);">
+                    <h3 class="heading-sm" style="margin-bottom: var(--sp-4);">Order Summary</h3>
+                    <div class="flex justify-between body-md" style="margin-bottom: var(--sp-2);">
+                        <span class="text-secondary">Subtotal</span>
+                        <span id="summary-subtotal">₹0.00</span>
+                    </div>
+                    <div class="flex justify-between body-md" style="margin-bottom: var(--sp-4); padding-bottom: var(--sp-4); border-bottom: 1px solid var(--border-subtle);">
+                        <span class="text-secondary">Vendors involved</span>
+                        <span id="summary-vendors">0</span>
+                    </div>
+                    <div class="flex justify-between heading-md">
+                        <span>Total</span>
+                        <span class="price price-lg" id="summary-total">₹0.00</span>
+                    </div>
+                </div>
+
+                <!-- Checkout Actions -->
+                <a href="/checkout" class="btn btn-primary btn-lg w-full" style="text-align:center;">Proceed to Checkout →</a>
+                <a href="/catalog" class="btn btn-secondary btn-lg w-full" style="text-align:center;margin-top:var(--sp-3);">← Continue Shopping</a>
+            </div>
+
+            <div id="empty-cart" style="display:none;">
+                <div class="empty-state">
+                    <div class="empty-icon">🛒</div>
+                    <div class="empty-title">Your cart is empty</div>
+                    <p class="body-sm text-dim" style="margin-bottom: var(--sp-6);">Browse the catalog to find delicious items</p>
+                    <a href="/catalog" class="btn btn-primary">Browse Catalog</a>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="/js/api.js"></script>
+    <script src="/js/nav-builder.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            const items = Cart.getItems();
+            if (items.length === 0) {
+                document.getElementById('cart-content').style.display = 'none';
+                document.getElementById('empty-cart').style.display = 'block';
+                return;
+            }
+
+            // Render cart items
+            function renderItems() {
+                const items = Cart.getItems();
+                const list = document.getElementById('cart-items-list');
+                list.innerHTML = items.map(item => `
+                    <div class="card" style="padding: var(--sp-4) var(--sp-5);">
+                        <div class="flex gap-4 items-center">
+                            <div class="cart-item-image">${Utils.getCategoryEmoji(item.category)}</div>
+                            <div style="flex:1;">
+                                <div class="heading-sm">${item.product_name}</div>
+                                <div class="body-sm text-dim">${item.vendor_name}</div>
+                            </div>
+                            <div class="qty-control">
+                                <button onclick="Cart.updateQuantity(${item.vendor_product_id}, ${item.quantity - 1}); renderItems();">−</button>
+                                <span>${item.quantity}</span>
+                                <button onclick="Cart.updateQuantity(${item.vendor_product_id}, ${item.quantity + 1}); renderItems();">+</button>
+                            </div>
+                            <div class="price price-md" style="min-width: 80px; text-align: right;">${Utils.formatPrice(item.price * item.quantity)}</div>
+                            <button class="btn btn-icon btn-danger btn-sm" onclick="Cart.removeItem(${item.vendor_product_id}); renderItems();" aria-label="Remove">✕</button>
+                        </div>
+                    </div>
+                `).join('');
+
+                const vendorSet = new Set(items.map(i => i.vendor_name));
+                document.getElementById('summary-subtotal').textContent = Utils.formatPrice(Cart.getTotal());
+                document.getElementById('summary-total').textContent = Utils.formatPrice(Cart.getTotal());
+                document.getElementById('summary-vendors').textContent = vendorSet.size;
+
+                if (items.length === 0) {
+                    document.getElementById('cart-content').style.display = 'none';
+                    document.getElementById('empty-cart').style.display = 'block';
+                }
+            }
+            renderItems();
+        });
+    </script>
+</body>
+</html>
