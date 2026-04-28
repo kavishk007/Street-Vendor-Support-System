@@ -1,0 +1,43 @@
+<html><body style="background:#0d1117; padding:20px; font-family:Consolas;">
+<div style="background:#161b22; border-radius:8px; padding:20px; border:1px solid #30363d;">
+<h3 style="color:#58a6ff;">mysql&gt; SHOW CREATE TABLE vendors;</h3>
+<pre style="color:#c9d1d9; font-size:13px; overflow-x:auto; white-space:pre-wrap;">CREATE TABLE `vendors` (
+  `vendor_id` int NOT NULL AUTO_INCREMENT,
+  `vendor_name` varchar(100) NOT NULL,
+  `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `latitude` decimal(10,8) DEFAULT NULL,
+  `longitude` decimal(11,8) DEFAULT NULL,
+  PRIMARY KEY (`vendor_id`)
+) ENGINE=InnoDB AUTO_INCREMENT=23 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci</pre>
+<h3 style="color:#58a6ff; margin-top:20px;">mysql&gt; SHOW CREATE TABLE products;</h3>
+<pre style="color:#c9d1d9; font-size:13px; overflow-x:auto; white-space:pre-wrap;">CREATE TABLE `products` (
+  `product_id` int NOT NULL AUTO_INCREMENT,
+  `product_name` varchar(100) NOT NULL,
+  `description` text,
+  `image_url` varchar(255) DEFAULT NULL,
+  `category` varchar(50) DEFAULT NULL,
+  `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`product_id`)
+) ENGINE=InnoDB AUTO_INCREMENT=44 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci</pre>
+<h3 style="color:#58a6ff; margin-top:20px;">mysql&gt; SHOW CREATE TABLE orders;</h3>
+<pre style="color:#c9d1d9; font-size:13px; overflow-x:auto; white-space:pre-wrap;">CREATE TABLE `orders` (
+  `order_id` int NOT NULL AUTO_INCREMENT,
+  `order_date` datetime DEFAULT CURRENT_TIMESTAMP,
+  `status` enum('pending','confirmed','preparing','shipped','delivered','cancelled') DEFAULT 'pending',
+  `total_amount` decimal(12,2) DEFAULT '0.00',
+  `customer_id` int NOT NULL,
+  `address_id` int NOT NULL,
+  `notes` text,
+  `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`order_id`),
+  KEY `fk_order_address` (`address_id`),
+  KEY `idx_order_customer` (`customer_id`),
+  KEY `idx_order_status` (`status`),
+  KEY `idx_order_date` (`order_date`),
+  CONSTRAINT `fk_order_address` FOREIGN KEY (`address_id`) REFERENCES `address` (`address_id`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_order_customer` FOREIGN KEY (`customer_id`) REFERENCES `customers` (`customer_id`) ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci</pre>
+</div></body></html>
